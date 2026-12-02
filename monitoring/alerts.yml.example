@@ -1,0 +1,46 @@
+# Als alerts.yml neben prometheus.yml ablegen (siehe rule_files in prometheus.yml.example).
+groups:
+  - name: camerapi-srt-sender
+    rules:
+      - alert: CameraPiUnreachable
+        expr: up{job="camerapi-srt-sender"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.pi }}: Sender nicht erreichbar (Pi aus, Dienst tot oder Netz weg)"
+
+      - alert: CameraPiNoEncoderFrames
+        expr: camerapi_sender_healthy == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.pi }}: Capture/Encoder liefert keine Frames"
+
+      - alert: CameraPiNoSrtCaller
+        expr: camerapi_srt_callers == 0 and camerapi_sender_healthy == 1
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.pi }}: Encoder läuft, aber kein Empfänger (Caller) verbunden"
+
+      - alert: CameraPiBitrateAtFloor
+        # Passt die Zeitspanne und den Schwellwert an MIN_KBPS an (hier: Ziel <= 1,05 x MIN_KBPS, MIN_KBPS=3000).
+        expr: camerapi_video_bitrate_kbps <= 3150 and camerapi_srt_callers > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.pi }}: Bitrate dauerhaft am Minimum - Funkstrecke zu schwach"
+
+      - alert: CameraPiSrtDrops
+        expr: rate(camerapi_srt_packets_dropped_total[5m]) > 0
+        for: 3m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.pi }}: SRT verwirft Pakete (Latenz zu knapp für die Funkstrecke?)"
+
+      - alert: CameraPiReducedProfile
+        expr: camerapi_profile_reduced == 1
+        for: 1m
+        labels: {severity: info}
+        annotations:
+          summary: "{{ $labels.pi }}: reduziertes Qualitätsprofil aktiv (Auflösung/FPS gesenkt)"

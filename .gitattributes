@@ -1,0 +1,5 @@
+# Einheitliche Zeilenenden (LF): CRLF in .service/.env/.py/.sh macht auf dem Pi nur Ärger.
+* text=auto eol=lf
+*.sh text eol=lf
+*.service text eol=lf
+*.png binary

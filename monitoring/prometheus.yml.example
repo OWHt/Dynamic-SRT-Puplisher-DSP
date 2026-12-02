@@ -1,0 +1,13 @@
+# Beliebig viele Pis: Ziele stehen in targets.yml (file_sd), kein Eingriff in diese Datei beim Hinzufügen.
+# Beide Dateien in das Prometheus-Konfigurationsverzeichnis kopieren (targets.example.yml -> targets.yml).
+rule_files:
+  - alerts.yml
+
+scrape_configs:
+  - job_name: camerapi-srt-sender
+    scrape_interval: 15s
+    metrics_path: /metrics
+    file_sd_configs:
+      - files:
+          - targets.yml
+        refresh_interval: 1m

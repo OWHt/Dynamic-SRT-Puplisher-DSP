@@ -1,0 +1,357 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "graphTooltip": 0,
+  "panels": [
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 1,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "id": 1,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "expr": "camerapi_sender_healthy",
+          "legendFormat": "{{pi}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Sender Frame Health",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "fps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "id": 2,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "expr": "rate(camerapi_frames_total[1m])",
+          "legendFormat": "{{pi}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Encoded Frame Rate",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Kbits"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "id": 3,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "expr": "camerapi_video_bitrate_kbps",
+          "legendFormat": "{{pi}} Ziel",
+          "refId": "A"
+        },
+        {
+          "expr": "camerapi_srt_send_rate_kbps",
+          "legendFormat": "{{pi}} gesendet",
+          "refId": "B"
+        }
+      ],
+      "title": "Ziel-Bitrate des Encoders (Sollwert)",
+      "type": "timeseries",
+      "description": "Ziel = Sollwert des Reglers. Gesendet = real gemessene SRT-Rate inkl. TS-/SRT-Header (ca. 1,15 x Video)."
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "id": 4,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "expr": "camerapi_srt_rtt_ms",
+          "legendFormat": "{{pi}}",
+          "refId": "A"
+        }
+      ],
+      "title": "SRT RTT",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "id": 5,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "expr": "camerapi_srt_callers",
+          "legendFormat": "{{pi}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Verbundene SRT-Caller",
+      "type": "timeseries",
+      "description": "0 = kein Empfänger verbunden. Mehr als 1 = zusätzlicher Caller; der Regler folgt dem am längsten verbundenen."
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "id": 6,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "expr": "rate(camerapi_srt_packets_retransmitted_total[5m])",
+          "legendFormat": "{{pi}} retransmit",
+          "refId": "A"
+        },
+        {
+          "expr": "rate(camerapi_srt_packets_lost_total[5m])",
+          "legendFormat": "{{pi}} lost",
+          "refId": "B"
+        },
+        {
+          "expr": "rate(camerapi_srt_packets_dropped_total[5m])",
+          "legendFormat": "{{pi}} dropped",
+          "refId": "C"
+        }
+      ],
+      "title": "SRT Retransmits, Verluste und Drops",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "id": 7,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "expr": "camerapi_controller_phase",
+          "legendFormat": "{{pi}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Regler-Phase",
+      "type": "timeseries",
+      "description": "0 = Start (Slow Start), 1 = Erholung, 2 = Probe"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "id": 8,
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "targets": [
+        {
+          "expr": "camerapi_profile_reduced",
+          "legendFormat": "{{pi}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Reduziertes Qualitätsprofil aktiv",
+      "type": "timeseries",
+      "description": "1 = Auflösung/FPS gesenkt (experimentell, nur wenn LOW_PROFILE_BELOW_KBPS gesetzt)"
+    }
+  ],
+  "refresh": "15s",
+  "schemaVersion": 39,
+  "templating": {
+    "list": [
+      {
+        "current": {},
+        "label": "Prometheus",
+        "name": "DS_PROMETHEUS",
+        "options": [],
+        "query": "prometheus",
+        "refresh": 1,
+        "type": "datasource"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "title": "CameraPi SRT Fleet",
+  "uid": "camerapi-srt-fleet",
+  "version": 2
+}

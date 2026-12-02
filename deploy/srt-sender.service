@@ -1,0 +1,50 @@
+[Unit]
+Description=SRT-Sender (GStreamer: Capture -> SRT-Listener)
+After=network-online.target
+Wants=network-online.target
+# Unbegrenzte Neustartversuche sind für unbeaufsichtigte Raspberry Pis gewollt.
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+NotifyAccess=main
+User=camerapi
+SupplementaryGroups=video
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=XDG_CACHE_HOME=/var/cache/camerapi
+EnvironmentFile=/opt/camerapi/.env
+WorkingDirectory=/opt/camerapi
+ExecStart=/usr/bin/python3 /opt/camerapi/srt_sender_adaptive.py
+
+Restart=always
+RestartSec=3s
+# Exit 78 = Konfigurationsfehler oder nicht unterstützte Hardware (z. B. Pi 5 ohne v4l2h264enc):
+# ein Neustart würde nichts ändern.
+RestartPreventExitStatus=78
+
+# Der Sender füttert den Watchdog nur, solange Encoder-Frames ankommen.
+WatchdogSec=20s
+TimeoutStartSec=30s
+TimeoutStopSec=10s
+
+# Zustand (zuletzt bewährte Bitrate) und GStreamer-Registry-Cache
+StateDirectory=camerapi
+CacheDirectory=camerapi
+
+# Härtung
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

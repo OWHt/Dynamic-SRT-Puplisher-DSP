@@ -1,0 +1,10 @@
+# Als targets.yml neben prometheus.yml ablegen. Je Pi ein Eintrag (Tailscale-/WireGuard-IP:Port).
+# Prometheus liest die Datei automatisch neu ein.
+- targets: ["100.64.0.11:9108"]
+  labels:
+    pi: pi-01
+    camera: camera-left
+- targets: ["100.64.0.12:9108"]
+  labels:
+    pi: pi-02
+    camera: camera-right
