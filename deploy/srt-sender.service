@@ -1,7 +1,7 @@
 [Unit]
 Description=SRT-Sender (GStreamer: Capture -> SRT-Listener)
-After=network-online.target
-Wants=network-online.target
+After=network-online.target tailscaled.service
+Wants=network-online.target tailscaled.service
 # Unbegrenzte Neustartversuche sind für unbeaufsichtigte Raspberry Pis gewollt.
 StartLimitIntervalSec=0
 
