@@ -173,7 +173,9 @@ class RateController:
             self._rate_hist.clear()
             old = self.rate
             memory = self.proven_bps or self.w_max
-            if memory:
+            if self.start_bps:
+                self.rate = int(self._clamp(self.start_bps))
+            elif memory:
                 self.rate = int(self._clamp(memory * p.reconnect_frac))
             self.phase = STARTUP
             self._good = 0

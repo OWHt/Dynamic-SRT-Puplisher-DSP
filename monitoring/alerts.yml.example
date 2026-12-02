@@ -24,8 +24,8 @@ groups:
           summary: "{{ $labels.pi }}: Encoder läuft, aber kein Empfänger (Caller) verbunden"
 
       - alert: CameraPiBitrateAtFloor
-        # Passt die Zeitspanne und den Schwellwert an MIN_KBPS an (hier: Ziel <= 1,05 x MIN_KBPS, MIN_KBPS=3000).
-        expr: camerapi_video_bitrate_kbps <= 3150 and camerapi_srt_callers > 0
+        # 0 (H.264-Passthrough ohne Encoder-Sollwert) ignorieren; Schwellwert an MIN_KBPS anpassen.
+        expr: camerapi_video_bitrate_kbps > 0 and camerapi_video_bitrate_kbps <= 3150 and camerapi_srt_callers > 0
         for: 5m
         labels: {severity: warning}
         annotations:

@@ -553,6 +553,31 @@ def sample_from_callers(callers) -> tuple[Sample, int]:
     ), len(callers)
 
 
+@dataclass
+class SendRateMeter:
+    """Misst die SRT-Senderate aus dem kumulativen bytes-sent-Zähler."""
+
+    _prev_bytes: float | None = None
+    _prev_t: float | None = None
+
+    def update(self, sample: Sample, now: float) -> float:
+        if not sample.connected:
+            self._prev_bytes = self._prev_t = None
+            return 0.0
+        if self._prev_bytes is None or self._prev_t is None or sample.bytes_sent < self._prev_bytes:
+            self._prev_bytes, self._prev_t = sample.bytes_sent, now
+            return 0.0
+        dt = max(now - self._prev_t, 0.5)
+        rate_kbps = max(sample.bytes_sent - self._prev_bytes, 0.0) * 8 / dt / 1000
+        self._prev_bytes, self._prev_t = sample.bytes_sent, now
+        return rate_kbps
+
+
+def video_bitrate_metric_kbps(cfg: Config, rate_bps: int) -> float:
+    """H.264-Passthrough hat keinen lokalen Encoder-Sollwert."""
+    return 0.0 if cfg.input_format == "h264" else rate_bps / 1000
+
+
 # --------------------------------------------------------------------------- main
 def run(cfg: Config, args) -> int:
     import gi
@@ -618,7 +643,7 @@ def run(cfg: Config, args) -> int:
     bus.connect("message", on_message)
 
     metrics = RuntimeMetrics(cfg.pi_id, cfg.stall_sec)
-    metrics.update(video_bitrate_kbps=start_bps / 1000)  # vor dem ersten Tick schon sinnvoll
+    metrics.update(video_bitrate_kbps=video_bitrate_metric_kbps(cfg, start_bps))
     monitor_server = start_monitoring(metrics, cfg.metrics_bind, cfg.metrics_port)
     for sig in (signal.SIGINT, signal.SIGTERM):
         GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, sig, lambda: (loop.quit(), False)[1])
@@ -626,6 +651,7 @@ def run(cfg: Config, args) -> int:
     mem = {"callers": 0, "saved_bps": proven or 0, "saved_at": 0.0, "last_log": 0.0, "last_state": "",
            "raw_done": False}
     phase_no = {STARTUP: 0, RECOVER: 1, PROBE: 2}
+    send_rate_meter = SendRateMeter()
 
     def transport_tick() -> bool:
         now = time.monotonic()
@@ -635,15 +661,14 @@ def run(cfg: Config, args) -> int:
             log.debug("RAW-STATS: %s", stats.to_string())
         callers = read_callers(stats)
         sample, n_callers = sample_from_callers(callers)
+        send_kbps = send_rate_meter.update(sample, now)
         if n_callers > 1 and mem["callers"] != n_callers:
             log.warning("%d SRT-Caller verbunden - der Regler folgt dem am längsten verbundenen.", n_callers)
         mem["callers"] = n_callers
 
         rate = ctl.rate if ctl else start_bps
-        send_kbps = 0.0
         if ctl:
             d = ctl.update(sample, now)
-            send_kbps = d.send_kbps
             if d.changed:
                 apply_bitrate(Gst, cfg, enc, d.rate_bps)
             rate = d.rate_bps
@@ -666,7 +691,8 @@ def run(cfg: Config, args) -> int:
                     set_profile(Gst, pipeline, cfg, change)
 
         metrics.update(
-            video_bitrate_kbps=rate / 1000, srt_send_rate_kbps=send_kbps, srt_stats_available=int(bool(callers)),
+            video_bitrate_kbps=video_bitrate_metric_kbps(cfg, rate),
+            srt_send_rate_kbps=send_kbps, srt_stats_available=int(bool(callers)),
             srt_callers=n_callers, srt_rtt_ms=sample.rtt_ms, srt_packets_sent_total=sample.packets_sent,
             srt_packets_retransmitted_total=sample.packets_retransmitted, srt_packets_lost_total=sample.packets_lost,
             srt_packets_dropped_total=sample.packets_dropped,

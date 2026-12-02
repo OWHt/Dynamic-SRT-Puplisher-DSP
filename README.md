@@ -73,7 +73,7 @@ Pro Pi mindestens `PI_ID` und `VIDEO_DEVICE` (am besten `/dev/v4l/by-id/...`) pr
 | `SRT_BIND` / `SRT_PORT` | `0.0.0.0` / `8001` | Listener |
 | `SRT_LATENCY_MS` | `800` | feste SRT-Latenz |
 | `MIN_KBPS` / `MAX_KBPS` | `3000` / `10000` | Bereich des Reglers |
-| `START_KBPS` | `0` | 0 = automatisch (70 % der zuletzt bewährten Rate, sonst `MIN_KBPS`) |
+| `START_KBPS` | `0` | 0 = automatisch (70 % der zuletzt bewährten Rate, sonst `MIN_KBPS`); ein expliziter Wert gilt auch nach (Wieder-)Verbindung |
 | `FIXED_MODE` | `0` | `1` = Regler aus, konstant `MAX_KBPS` |
 | `STALL_SEC` | `10` | keine Frames so lange → Selbstbeendigung → Neustart |
 | `METRICS_BIND` / `METRICS_PORT` | `127.0.0.1` / `9108` | Monitoring (`0` = aus) |

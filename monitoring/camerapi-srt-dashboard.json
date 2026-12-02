@@ -132,9 +132,9 @@
           "refId": "B"
         }
       ],
-      "title": "Ziel-Bitrate des Encoders (Sollwert)",
+      "title": "Encoder-Zielbitrate und SRT-Senderate",
       "type": "timeseries",
-      "description": "Ziel = Sollwert des Reglers. Gesendet = real gemessene SRT-Rate inkl. TS-/SRT-Header (ca. 1,15 x Video)."
+      "description": "Ziel = Sollwert des lokalen Encoders; bei H.264-Passthrough ohne lokalen Encoder ist der Wert 0. Gesendet = gemessene SRT-Rate aus bytes-sent inkl. TS-/SRT-Header (ca. 1,15 x Video), auch im Fixed- und H.264-Passthrough-Modus."
     },
     {
       "datasource": {

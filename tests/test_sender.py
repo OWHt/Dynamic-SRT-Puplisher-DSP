@@ -171,6 +171,24 @@ class PlatformTests(unittest.TestCase):
 
 
 class StateAndMetricsTests(unittest.TestCase):
+    def test_send_rate_meter_measures_fixed_mode_and_resets_on_disconnect(self):
+        meter = app.SendRateMeter()
+        self.assertEqual(meter.update(app.Sample(True, bytes_sent=1000), 1.0), 0.0)
+        self.assertEqual(meter.update(app.Sample(True, bytes_sent=2000), 2.0), 8.0)
+        self.assertEqual(meter.update(app.Sample(False), 3.0), 0.0)
+        self.assertEqual(meter.update(app.Sample(True, bytes_sent=5000), 4.0), 0.0)
+        self.assertEqual(meter.update(app.Sample(True, bytes_sent=6000), 5.0), 8.0)
+
+    def test_send_rate_meter_resets_on_counter_reset(self):
+        meter = app.SendRateMeter()
+        meter.update(app.Sample(True, bytes_sent=5000), 1.0)
+        self.assertEqual(meter.update(app.Sample(True, bytes_sent=100), 2.0), 0.0)
+        self.assertEqual(meter.update(app.Sample(True, bytes_sent=1100), 3.0), 8.0)
+
+    def test_h264_passthrough_has_no_encoder_target_bitrate_metric(self):
+        self.assertEqual(app.video_bitrate_metric_kbps(cfg("--input-format", "h264"), 10_000_000), 0.0)
+        self.assertEqual(app.video_bitrate_metric_kbps(cfg(), 4_000_000), 4000.0)
+
     def test_state_roundtrip_and_expiry(self):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "rate.json")

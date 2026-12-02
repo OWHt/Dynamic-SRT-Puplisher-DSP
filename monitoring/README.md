@@ -34,8 +34,8 @@ zusätzlich den Empfangsserver prüfen (oder die Metrik `camerapi_srt_callers`, 
 | `camerapi_sender_healthy` | 1 = Encoder liefert Frames |
 | `camerapi_frames_total` | ausgegebene Frames (Counter) |
 | `camerapi_last_frame_age_seconds` | Alter des letzten Frames |
-| `camerapi_video_bitrate_kbps` | **Sollwert** der Encoder-Bitrate (Regler-Ausgang) |
-| `camerapi_srt_send_rate_kbps` | **gemessene** SRT-Senderate (inkl. TS-/SRT-Header, ca. 1,15 × Video) |
+| `camerapi_video_bitrate_kbps` | **Sollwert** der Encoder-Bitrate (Regler-Ausgang); bei `INPUT_FORMAT=h264` ohne lokalen Encoder immer 0 |
+| `camerapi_srt_send_rate_kbps` | **gemessene** SRT-Senderate aus `bytes-sent` (inkl. TS-/SRT-Header, ca. 1,15 × Video), auch im Fixed- und H.264-Passthrough-Modus |
 | `camerapi_srt_callers` | verbundene SRT-Caller (0 = kein Empfänger) |
 | `camerapi_srt_stats_available` | 1 = SRT-Statistik eines Callers vorhanden |
 | `camerapi_srt_rtt_ms` | SRT-Round-Trip-Time |

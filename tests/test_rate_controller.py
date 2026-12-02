@@ -48,6 +48,21 @@ class StartTests(unittest.TestCase):
     def test_explicit_start_wins(self):
         self.assertEqual(make(start_bps=2_000_000, proven_bps=8_000_000).rate, 2_000_000)
 
+    def test_explicit_start_wins_when_connection_starts(self):
+        c = make(start_bps=2_000_000, proven_bps=8_000_000)
+        d = c.update(Sample(True, packets_sent=1), 0.0)
+        self.assertEqual((d.state, d.rate_bps, d.changed), ("NEW", 2_000_000, False))
+
+    def test_explicit_start_wins_after_reconnect(self):
+        c = make(start_bps=2_000_000, proven_bps=8_000_000)
+        c.update(Sample(True, packets_sent=1), 0.0)
+        for i in range(1, 4):
+            c.update(Sample(True, packets_sent=100 * i), float(i))
+        self.assertGreater(c.rate, 2_000_000)
+        c.update(Sample(False), 4.0)
+        d = c.update(Sample(True, packets_sent=1), 5.0)
+        self.assertEqual((d.state, d.rate_bps, d.changed), ("NEW", 2_000_000, True))
+
     def test_start_is_clamped(self):
         self.assertEqual(make(proven_bps=100_000_000).rate, HI)
 
@@ -188,7 +203,7 @@ class ControlTests(unittest.TestCase):
         self.assertLess(c.proven_bps, 9_000_000)
 
     def test_reconnect_uses_memory(self):
-        c = make(start_bps=6_000_000, proven_bps=9_000_000); link = Link(c)
+        c = make(proven_bps=9_000_000); link = Link(c)
         link.run(3)
         link.tick(connected=False)
         d = link.tick()
