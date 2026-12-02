@@ -10,13 +10,12 @@ Bricht die Verbindung zum Server ab, läuft der Sender einfach weiter und nimmt 
                        /healthz · /metrics ──► Uptime Kuma / Prometheus / Grafana
 ```
 
-## Unterstützte Hardware – bitte zuerst lesen
+## Unterstützte Hardware
 
 | Hardware | Status | Hinweis |
 |---|---|---|
-| **Raspberry Pi 4** | ✅ **unterstützt** (Entwicklungsziel) | Nutzt den H.264-**Hardware**-Encoder `v4l2h264enc`. |
-| **Raspberry Pi 5** | ⛔ **Standard-Konfiguration läuft nicht** | Der Pi 5 hat **keinen H.264-Hardware-Encoder**; `v4l2h264enc` existiert dort nicht. Der Dienst beendet sich mit Exit-Code 78 und einer klaren Meldung und startet **nicht** endlos neu. Nur mit `ENCODER=x264enc` (Software, **experimentell**, hohe CPU-Last, nicht auf Pi-5-Hardware getestet). |
-| Pi 3 / Zero / andere SBCs | ❓ nicht getestet | – |
+| **Raspberry Pi 4** | ✅ **unterstützt**| Nutzt den H.264-**Hardware**-Encoder `v4l2h264enc`. |
+| **Raspberry Pi 5** | ⛔ **Standard-Konfiguration läuft nicht** | Der Pi 5 hat **keinen H.264-Hardware-Encoder**; `v4l2h264enc` existiert dort nicht. Der Dienst beendet sich mit Exit-Code 78 und einer klaren Meldung und startet **nicht** endlos neu. Nur mit `ENCODER=x264enc`. |
 | x86-PC / Entwicklungsrechner | 🧪 nur zum Entwickeln | `ENCODER=x264enc`, optional `INPUT_FORMAT=test` (Testbild ohne Kamera). |
 
 Der Installer erkennt den Pi 5, warnt und trägt `ENCODER=x264enc` in die neue `.env` ein. `--check` (siehe unten) prüft die
@@ -35,20 +34,19 @@ dekodieren und mit `videoconvert` umrechnen – bei 1080p30 ist das auf dem Pi 4
 | `h264` | Capture-Karte kodiert | Pi muss weder dekodieren noch kodieren | **keine adaptive Bitrate** (die Karte bestimmt sie) – der Regler ist dann aus; nur feste SRT-Latenz und Wiederverbindung wirken. Bildqualität hängt vom Encoder der Karte ab. |
 | `test` | – | Testbild ohne Kamera | nur für Inbetriebnahme/Empfängertest |
 
-Ob das für dich sinnvoll ist, hängt von der Capture-Karte ab: Prüfe mit `v4l2-ctl --list-formats-ext -d /dev/video0`, welche
+Prüfe mit `v4l2-ctl --list-formats-ext -d /dev/video0`, welche
 Formate in welcher Auflösung/FPS angeboten werden, und miss die CPU-Last (`top`, `vcgencmd measure_temp`). Liefert deine
 Karte 1080p30 nur als MJPEG, ist `mjpeg` die einzige Option – dann hilft nur eine geringere Auflösung/FPS.
 
 ## Sicherheit
 
-Der SRT-Stream ist **nicht verschlüsselt** (bewusst so entschieden). Der Schutz liegt im Netz: Betrieb über das private
+Der SRT-Stream ist **nicht verschlüsselt**.
 Netz (Tailscale/WireGuard), `SRT_BIND` auf die IP dieses Netzes setzen und Ports (8001, 9108) per Firewall auf Server und
 Monitoring-Host beschränken. `SRT_BIND=0.0.0.0` (Standard) lauscht auf allen Schnittstellen, auch auf der LTE-Seite.
 
 ## Installation
 
-Empfohlen: auf ein festes Release oder einen Commit pinnen statt den beweglichen `main`-Branch zu laden:
-
+ToDo: für die Pis 4B einen Branch fixeieren. (Wenn ich Lust hab^^)
 ```bash
 curl -fsSL "https://raw.githubusercontent.com/OWHt/Dynamic-SRT-Puplisher-DSP/<TAG-ODER-COMMIT>/install.sh" \
   | sudo CAMERAPI_REF=<TAG-ODER-COMMIT> bash
@@ -158,10 +156,10 @@ Der E2E-Test benötigt GStreamer mit den Plugin-Paketen base/good/bad/ugly und `
 
 ### Was getestet ist – und was nicht
 
-- ✅ Regler-Logik (Unit-Tests, Simulation), Statistik-Parser gegen **echte** `srtsink`-Ausgabe (GStreamer 1.24.2),
+- Regler-Logik (Unit-Tests, Simulation), Statistik-Parser gegen **echte** `srtsink`-Ausgabe (GStreamer 1.24.2),
   Konfiguration/Plattformprüfung, Pipelines mit Testbild + `x264enc`, SRT-Loopback inkl. Metriken, sauberes Beenden,
   Profilwechsel im laufenden Stream (mit `x264enc`).
-- ⚠️ **Nicht** getestet: `v4l2h264enc` und die Capture-Pipeline auf echter Pi-Hardware, echtes LTE, die
+- **Nicht** getestet: `v4l2h264enc` und die Capture-Pipeline auf echter Pi-Hardware, echtes LTE, die
   systemd-Unit auf einem Pi (Härtungsoptionen), Raspberry Pi 5, Capture-Karten im Modus `raw`/`h264`. Die Simulation
   ist ein Modell, keine Messung.
 
