@@ -117,6 +117,8 @@ Frame-Watchdog (Neustart im Hauptprofil). Standardmäßig aus.
 
 Dienst `srt-sender`: `Restart=always`, unbegrenzte Neustartversuche nach Abstürzen, Watchdog-Timeouts und Frame-Stalls;
 **ausgenommen** Exit-Code 78 (Konfigurationsfehler/nicht unterstützte Hardware) – ein Neustart würde dort nichts ändern.
+Fehlt das konfigurierte Videogerät, beendet sich der Sender mit Exit-Code 1; systemd versucht den Start nach 3 Sekunden
+erneut. `--check` meldet ein fehlendes Gerät weiterhin als Konfigurationsfehler.
 
 ```bash
 systemctl status srt-sender
