@@ -49,6 +49,10 @@ class ConfigError(Exception):
     """Ungültige Konfiguration oder nicht unterstützte Plattform."""
 
 
+class DeviceUnavailable(ConfigError):
+    """Videogerät fehlt vorübergehend; systemd soll den Dienst erneut starten."""
+
+
 # --------------------------------------------------------------------------- Logging
 class _Formatter(logging.Formatter):
     """Unter systemd: Syslog-Prioritätspräfix, damit journald INFO nicht als Fehler zeigt."""
@@ -294,7 +298,7 @@ def check_platform(cfg: Config, Gst, model: str | None = None) -> list[str]:
         warnings.append("INPUT_FORMAT=h264: Die Capture-Karte bestimmt die Bitrate; adaptive Regelung und "
                         "Qualitäts-Fallback sind deaktiviert (nur SRT-Latenz und Wiederverbindung wirken).")
     if cfg.input_format in {"mjpeg", "raw", "h264"} and not os.path.exists(cfg.device):
-        raise ConfigError(f"Videogerät {cfg.device} nicht gefunden")
+        raise DeviceUnavailable(f"Videogerät {cfg.device} nicht gefunden")
     return warnings
 
 
@@ -780,6 +784,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.check:
             return check(cfg)
         return run(cfg, args)
+    except DeviceUnavailable as exc:
+        log.error("%s - warte auf Kamera; Neustart durch systemd", exc)
+        return 1
     except ConfigError as exc:
         log.error("Konfigurationsfehler: %s", exc)
         return EXIT_CONFIG

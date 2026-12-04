@@ -4,6 +4,8 @@ import sys
 import tempfile
 import time
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 import srt_sender_adaptive as app  # noqa: E402
@@ -166,7 +168,7 @@ class PlatformTests(unittest.TestCase):
 
     def test_missing_device_is_config_error(self):
         gst = FakeGst(BASE | {"v4l2h264enc"})
-        with self.assertRaises(app.ConfigError):
+        with self.assertRaises(app.DeviceUnavailable):
             app.check_platform(cfg("--device", "/dev/video-gibt-es-nicht"), gst, model="Raspberry Pi 4")
 
     def test_pi5_software_encoder_is_flagged_experimental(self):
@@ -175,6 +177,16 @@ class PlatformTests(unittest.TestCase):
             warnings = app.check_platform(cfg("--device", dev.name, "--encoder", "x264enc"), gst,
                                           model="Raspberry Pi 5 Model B")
         self.assertTrue(any("experimentell" in w for w in warnings))
+
+
+class EntrypointTests(unittest.TestCase):
+    def test_missing_device_returns_restartable_status(self):
+        config = SimpleNamespace(debug=False)
+        args = SimpleNamespace(check=False)
+        with patch.object(app, "parse_config", return_value=(config, args)), \
+                patch.object(app, "setup_logging"), \
+                patch.object(app, "run", side_effect=app.DeviceUnavailable("Kamera fehlt")):
+            self.assertEqual(app.main([]), 1)
 
 
 class StateAndMetricsTests(unittest.TestCase):
