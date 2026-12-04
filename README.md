@@ -31,11 +31,14 @@ dekodieren und mit `videoconvert` umrechnen – bei 1080p30 ist das auf dem Pi 4
 |---|---|---|---|
 | `mjpeg` (Standard) | Pi dekodiert JPEG (CPU) | funktioniert mit praktisch jeder Capture-Karte, auch USB 2 | hohe CPU-Last bei 1080p30 |
 | `raw` (YUY2/NV12) | Pi: nur Farbraum-Umrechnung | kein JPEG-Decoder, deutlich weniger CPU | **braucht viel USB-Bandbreite**: 1080p30 YUY2 ≈ 995 Mbit/s, NV12 ≈ 746 Mbit/s. USB 2.0 (480 Mbit/s brutto) reicht dafür **nicht**; nur mit USB 3 und passender Karte oder bei kleinerer Auflösung/FPS. |
-| `h264` | Capture-Karte kodiert | Pi muss weder dekodieren noch kodieren | **keine adaptive Bitrate** (die Karte bestimmt sie) – der Regler ist dann aus; nur feste SRT-Latenz und Wiederverbindung wirken. Bildqualität hängt vom Encoder der Karte ab. |
+| `h264` | Capture-Karte kodiert | Pi muss weder dekodieren noch kodieren | **keine adaptive Bitrate** (die Karte bestimmt sie) – der Regler ist dann aus; nur feste SRT-Latenz und Wiederverbindung wirken. Bildqualität hängt vom Encoder der Karte ab. Der V4L2-Treiber muss außerdem eine gültige Buffer-Groesse (`sizeimage`) melden. Bei `sizeimage=0` bricht `v4l2src` ab; das lässt sich nicht in der Sender-Pipeline beheben. |
 | `test` | – | Testbild ohne Kamera | nur für Inbetriebnahme/Empfängertest |
 
 Prüfe mit `v4l2-ctl --list-formats-ext -d /dev/video0`, welche
-Formate in welcher Auflösung/FPS angeboten werden, und miss die CPU-Last (`top`, `vcgencmd measure_temp`). Liefert deine
+Formate in welcher Auflösung/FPS angeboten werden. Für H.264 zusätzlich das aktive Format samt Puffergröße mit
+`v4l2-ctl --get-fmt-video -d /dev/video0` prüfen. Meldet der Treiber `Size Image: 0`, kann der Sender die nötige
+Puffergröße nicht sicher erraten: Treiber/Firmware korrigieren oder MJPEG verwenden. Miss auch die CPU-Last
+(`top`, `vcgencmd measure_temp`). Liefert deine
 Karte 1080p30 nur als MJPEG, ist `mjpeg` die einzige Option – dann hilft nur eine geringere Auflösung/FPS.
 
 ## Sicherheit

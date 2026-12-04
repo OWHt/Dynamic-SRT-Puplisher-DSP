@@ -338,6 +338,14 @@ def build_pipeline(cfg: Config, start_bps: int) -> str:
             "wait-for-connection=false sync=false")
 
 
+def v4l2_buffer_size_hint(input_format: str, message: str) -> str | None:
+    if input_format == "h264" and "did not suggest any buffer size" in message.lower():
+        return ("H.264-Capture meldet keine Puffergröße (V4L2 sizeimage=0). "
+                "Das muss der Capture-Treiber korrigieren; prüfe das aktive Format mit "
+                "'v4l2-ctl --get-fmt-video' oder verwende MJPEG.")
+    return None
+
+
 def apply_bitrate(Gst, cfg: Config, enc, bps: int) -> None:
     if enc is None:  # H.264-Durchreichung: kein Encoder im Pi
         return
@@ -629,6 +637,9 @@ def run(cfg: Config, args) -> int:
         if msg.type == Gst.MessageType.ERROR:
             err, dbg = msg.parse_error()
             log.error("%s (%s)", err.message, dbg)
+            hint = v4l2_buffer_size_hint(cfg.input_format, err.message)
+            if hint:
+                log.error("%s", hint)
             fail()
         elif msg.type == Gst.MessageType.EOS:
             log.error("EOS")
