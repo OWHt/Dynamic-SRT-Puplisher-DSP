@@ -11,7 +11,7 @@ Kurzfassung
 - Ausgabe:    MPEG-TS über SRT, der Pi ist Listener (unverschlüsselt)
 - Latenz:     FEST (SRT-Parameter "latency"); zu späte Pakete verwirft SRT selbst
 - Bitrate:    adaptiv zwischen MIN_KBPS und MAX_KBPS (siehe rate_controller.py)
-- systemd:    Type=notify; READY/WATCHDOG nur, solange Encoder-Frames fließen
+- systemd:    Type=notify; Monitoring startet auch ohne Kamera, Capture verbindet automatisch neu
 
 Aufruf:   ./srt_sender_adaptive.py --env-file /opt/camerapi/.env
 Prüfung:  ./srt_sender_adaptive.py --env-file /opt/camerapi/.env --check
@@ -50,7 +50,7 @@ class ConfigError(Exception):
 
 
 class DeviceUnavailable(ConfigError):
-    """Videogerät fehlt vorübergehend; systemd soll den Dienst erneut starten."""
+    """Videogerät fehlt bei einer strikten Konfigurationsprüfung."""
 
 
 # --------------------------------------------------------------------------- Logging
@@ -175,7 +175,7 @@ def build_parser(env: dict[str, str]) -> argparse.ArgumentParser:
     ap.add_argument("--fixed", action="store_true", default=flag("FIXED_MODE"),
                     help="Regler aus, konstant --max-kbps")
     ap.add_argument("--stall-sec", type=int, default=e("STALL_SEC", "10"),
-                    help="keine Frames so lange -> Selbstbeendigung")
+                    help="keine Frames so lange -> Capture-Pipeline neu starten")
     ap.add_argument("--metrics-bind", default=e("METRICS_BIND", "127.0.0.1"))
     ap.add_argument("--metrics-port", type=int, default=e("METRICS_PORT", "9108"), help="0 deaktiviert Monitoring")
     ap.add_argument("--state-file", default=e("STATE_FILE", default_state),
@@ -260,7 +260,7 @@ def read_pi_model() -> str:
         return ""
 
 
-def check_platform(cfg: Config, Gst, model: str | None = None) -> list[str]:
+def check_platform(cfg: Config, Gst, model: str | None = None, require_device: bool = True) -> list[str]:
     """Prüft Hardware/Plugins. Wirft ConfigError bei hartem Fehler, liefert Warnungen."""
     model = read_pi_model() if model is None else model
     warnings: list[str] = []
@@ -297,7 +297,7 @@ def check_platform(cfg: Config, Gst, model: str | None = None) -> list[str]:
     if cfg.input_format == "h264":
         warnings.append("INPUT_FORMAT=h264: Die Capture-Karte bestimmt die Bitrate; adaptive Regelung und "
                         "Qualitäts-Fallback sind deaktiviert (nur SRT-Latenz und Wiederverbindung wirken).")
-    if cfg.input_format in {"mjpeg", "raw", "h264"} and not os.path.exists(cfg.device):
+    if require_device and cfg.input_format in {"mjpeg", "raw", "h264"} and not os.path.exists(cfg.device):
         raise DeviceUnavailable(f"Videogerät {cfg.device} nicht gefunden")
     return warnings
 
@@ -425,6 +425,10 @@ class RuntimeMetrics:
             self.frames_total += 1
             self.last_frame = time.monotonic()
 
+    def mark_unhealthy(self) -> None:
+        with self.lock:
+            self.last_frame = None
+
     def update(self, **kw: float) -> None:
         with self.lock:
             for name, value in kw.items():
@@ -515,7 +519,7 @@ def sd_notify(msg: str) -> None:
 
 
 class Health:
-    """Meldet READY/WATCHDOG nur, solange der Encoder tatsächlich Frames liefert."""
+    """Überwacht den Encoder-Framefluss und füttert den Watchdog bei aktiver Capture-Pipeline."""
 
     def __init__(self, Gst, parse_elem, stall_sec, on_stall, status_cb, metrics):
         self.frames = self.seen = 0
@@ -542,7 +546,7 @@ class Health:
             sd_notify("STATUS=" + self.status_cb())
             return True
         if now - self.last_ok > self.stall:
-            log.error("Keine Frames seit %s s - beende zum Neustart", self.stall)
+            log.error("Keine Frames seit %s s - starte Capture-Pipeline neu", self.stall)
             self.on_stall()
             return False
         return True
@@ -598,7 +602,7 @@ def run(cfg: Config, args) -> int:
     from gi.repository import GLib, Gst
 
     Gst.init(None)
-    for warning in check_platform(cfg, Gst):
+    for warning in check_platform(cfg, Gst, require_device=False):
         log.warning(warning)
 
     proven = load_proven(cfg.state_file, cfg.state_max_age_sec)
@@ -612,13 +616,9 @@ def run(cfg: Config, args) -> int:
     selector = ProfileSelector(cfg.low_below_kbps * 1000 if cfg.low_profile_enabled else 0,
                                down_after_s=cfg.low_down_after, up_after_s=cfg.low_up_after)
 
-    description = build_pipeline(cfg, start_bps)
     if args.print_pipeline:
-        print(description)
+        print(build_pipeline(cfg, start_bps))
         return 0
-    log.debug("Pipeline: %s", description)
-    pipeline = Gst.parse_launch(description)
-    enc, sink, parse = pipeline.get_by_name("enc"), pipeline.get_by_name("sink"), pipeline.get_by_name("parse")
 
     loop = GLib.MainLoop()
     rc = {"v": 0}
@@ -637,26 +637,6 @@ def run(cfg: Config, args) -> int:
                 return False
         return wrapper
 
-    def on_message(_bus, msg):
-        if msg.type == Gst.MessageType.ERROR:
-            err, dbg = msg.parse_error()
-            log.error("%s (%s)", err.message, dbg)
-            hint = v4l2_buffer_size_hint(cfg.input_format, err.message)
-            if hint:
-                log.error("%s", hint)
-            fail()
-        elif msg.type == Gst.MessageType.EOS:
-            log.error("EOS")
-            fail()
-        elif msg.type == Gst.MessageType.WARNING and cfg.debug:
-            warn, dbg = msg.parse_warning()
-            log.warning("GStreamer: %s (%s)", warn.message, dbg)
-        return True
-
-    bus = pipeline.get_bus()
-    bus.add_signal_watch()
-    bus.connect("message", on_message)
-
     metrics = RuntimeMetrics(cfg.pi_id, cfg.stall_sec)
     metrics.update(video_bitrate_kbps=video_bitrate_metric_kbps(cfg, start_bps))
     monitor_server = start_monitoring(metrics, cfg.metrics_bind, cfg.metrics_port)
@@ -667,9 +647,109 @@ def run(cfg: Config, args) -> int:
            "raw_done": False}
     phase_no = {STARTUP: 0, RECOVER: 1, PROBE: 2}
     send_rate_meter = SendRateMeter()
+    runtime = {"pipeline": None, "enc": None, "sink": None, "health": None, "retry_pending": False,
+               "waiting_for_device": False}
+
+    def schedule_retry() -> None:
+        if runtime["retry_pending"]:
+            return
+        runtime["retry_pending"] = True
+
+        def retry() -> bool:
+            runtime["retry_pending"] = False
+            sd_notify("WATCHDOG=1")
+            start_pipeline()
+            return False
+
+        GLib.timeout_add_seconds(1, retry)
+
+    def recover_pipeline(reason: str) -> None:
+        pipeline = runtime["pipeline"]
+        if pipeline is None:
+            return
+        log.warning("%s; Capture-Pipeline wird in 1 s erneut gestartet", reason)
+        runtime.update(pipeline=None, enc=None, sink=None, health=None)
+        metrics.mark_unhealthy()
+        metrics.update(srt_send_rate_kbps=0, srt_stats_available=0, srt_callers=0, srt_rtt_ms=0,
+                       srt_packets_sent_total=0, srt_packets_retransmitted_total=0,
+                       srt_packets_lost_total=0, srt_packets_dropped_total=0)
+        send_rate_meter.update(Sample(False), time.monotonic())
+        try:
+            pipeline.get_bus().remove_signal_watch()
+        except Exception:
+            log.exception("GStreamer-Bus-Watch konnte nicht beendet werden")
+        try:
+            pipeline.set_state(Gst.State.NULL)
+        except Exception:
+            log.exception("Capture-Pipeline konnte nicht angehalten werden")
+        sd_notify("STATUS=Warte auf Videokamera")
+        schedule_retry()
+
+    def on_message(candidate, _bus, msg):
+        if runtime["pipeline"] is not candidate:
+            return True
+        if msg.type == Gst.MessageType.ERROR:
+            err, dbg = msg.parse_error()
+            log.error("%s (%s)", err.message, dbg)
+            hint = v4l2_buffer_size_hint(cfg.input_format, err.message)
+            if hint:
+                log.error("%s", hint)
+            recover_pipeline("GStreamer-Fehler")
+        elif msg.type == Gst.MessageType.EOS:
+            recover_pipeline("GStreamer-EOS")
+        elif msg.type == Gst.MessageType.WARNING and cfg.debug:
+            warn, dbg = msg.parse_warning()
+            log.warning("GStreamer: %s (%s)", warn.message, dbg)
+        return True
+
+    def start_pipeline() -> None:
+        if cfg.input_format in {"mjpeg", "raw", "h264"} and not os.path.exists(cfg.device):
+            if not runtime["waiting_for_device"]:
+                log.warning("Videogerät %s nicht verfügbar - Monitoring bleibt aktiv; warte auf Kamera", cfg.device)
+                runtime["waiting_for_device"] = True
+            metrics.mark_unhealthy()
+            sd_notify("STATUS=Warte auf Videokamera")
+            schedule_retry()
+            return
+
+        try:
+            description = build_pipeline(cfg, ctl.rate if ctl else start_bps)
+            log.debug("Pipeline: %s", description)
+            pipeline = Gst.parse_launch(description)
+            enc = pipeline.get_by_name("enc")
+            sink = pipeline.get_by_name("sink")
+            parse = pipeline.get_by_name("parse")
+            runtime.update(pipeline=pipeline, enc=enc, sink=sink)
+            runtime["health"] = Health(
+                Gst, parse, cfg.stall_sec,
+                lambda: recover_pipeline(f"Keine Frames seit {cfg.stall_sec} s"),
+                status, metrics,
+            )
+            bus = pipeline.get_bus()
+            bus.add_signal_watch()
+            bus.connect("message", lambda source, msg: on_message(pipeline, source, msg))
+            if pipeline.set_state(Gst.State.PLAYING) == Gst.StateChangeReturn.FAILURE:
+                recover_pipeline("GStreamer-Pipeline konnte nicht gestartet werden")
+                return
+            if runtime["waiting_for_device"]:
+                log.info("Videogerät %s wieder verfügbar - starte Bildübertragung", cfg.device)
+            runtime["waiting_for_device"] = False
+            log.info("Capture-Pipeline gestartet")
+            sd_notify("STATUS=Capture-Pipeline aktiv")
+        except Exception:
+            log.exception("Capture-Pipeline konnte nicht gestartet werden")
+            if runtime["pipeline"] is not None:
+                recover_pipeline("Pipeline-Start fehlgeschlagen")
+            else:
+                metrics.mark_unhealthy()
+                schedule_retry()
 
     def transport_tick() -> bool:
         now = time.monotonic()
+        sink = runtime["sink"]
+        if sink is None:
+            send_rate_meter.update(Sample(False), now)
+            return True
         stats = sink.get_property("stats")
         if cfg.debug and not mem["raw_done"] and stats is not None:
             mem["raw_done"] = True
@@ -685,7 +765,7 @@ def run(cfg: Config, args) -> int:
         if ctl:
             d = ctl.update(sample, now)
             if d.changed:
-                apply_bitrate(Gst, cfg, enc, d.rate_bps)
+                apply_bitrate(Gst, cfg, runtime["enc"], d.rate_bps)
             rate = d.rate_bps
             line = (f"{d.state:5s} rate={rate / 1000:6.0f} kbit/s send={d.send_kbps:6.0f} rtt={d.rtt_ms:5.0f} ms "
                     f"loss={d.loss * 100:4.1f} % dropped={d.dropped} phase={d.phase}")
@@ -703,7 +783,7 @@ def run(cfg: Config, args) -> int:
             if cfg.low_profile_enabled:
                 change = selector.update(rate, now)
                 if change is not None:
-                    set_profile(Gst, pipeline, cfg, change)
+                    set_profile(Gst, runtime["pipeline"], cfg, change)
 
         metrics.update(
             video_bitrate_kbps=video_bitrate_metric_kbps(cfg, rate),
@@ -719,24 +799,29 @@ def run(cfg: Config, args) -> int:
     GLib.timeout_add_seconds(1, guarded("Transport-Tick", transport_tick))
 
     def status() -> str:
+        if runtime["pipeline"] is None:
+            return "Warte auf Videokamera"
         return f"{ctl.rate // 1000} kbit/s adaptiv" if ctl else f"{start_bps // 1000} kbit/s fix"
 
-    health = Health(Gst, parse, cfg.stall_sec, fail, status, metrics)
-    GLib.timeout_add_seconds(1, guarded("Health-Check", health.tick))
+    def health_tick() -> bool:
+        health = runtime["health"]
+        if health is not None:
+            health.tick()
+        return True
+
+    GLib.timeout_add_seconds(1, guarded("Health-Check", health_tick))
 
     log.info("Start: pi=%s eingang=%s encoder=%s %dx%d@%d srt=%s:%d latency=%d ms "
              "bitrate=%s start=%d kbit/s", cfg.pi_id, cfg.input_format,
              cfg.encoder if cfg.input_format != "h264" else "(durchgereicht)", cfg.width, cfg.height, cfg.fps,
              cfg.bind, cfg.port, cfg.latency_ms,
              "fix" if cfg.fixed else f"{cfg.min_kbps}-{cfg.max_kbps} kbit/s", start_bps // 1000)
+    sd_notify("READY=1\nSTATUS=Monitoring aktiv; warte auf Videokamera")
+    start_pipeline()
     try:
-        if pipeline.set_state(Gst.State.PLAYING) == Gst.StateChangeReturn.FAILURE:
-            log.error("GStreamer-Pipeline konnte nicht gestartet werden")
-            rc["v"] = 1
-        else:
-            loop.run()
+        loop.run()
     except Exception as exc:  # noqa: BLE001
-        log.exception("FEHLER beim Starten der Pipeline: %s", exc)
+        log.exception("FEHLER in der Hauptschleife: %s", exc)
         rc["v"] = 1
     finally:
         # Hängt das Herunterfahren (z. B. blockierter v4l2-ioctl), hart beenden -> systemd startet neu
@@ -744,7 +829,10 @@ def run(cfg: Config, args) -> int:
         killer.daemon = True
         killer.start()
         sd_notify("STOPPING=1")
-        pipeline.set_state(Gst.State.NULL)
+        pipeline = runtime["pipeline"]
+        if pipeline is not None:
+            pipeline.get_bus().remove_signal_watch()
+            pipeline.set_state(Gst.State.NULL)
         if ctl and ctl.proven_bps:
             save_proven(cfg.state_file, ctl.proven_bps)
         if monitor_server is not None:
@@ -785,7 +873,7 @@ def main(argv: list[str] | None = None) -> int:
             return check(cfg)
         return run(cfg, args)
     except DeviceUnavailable as exc:
-        log.error("%s - warte auf Kamera; Neustart durch systemd", exc)
+        log.error("%s", exc)
         return 1
     except ConfigError as exc:
         log.error("Konfigurationsfehler: %s", exc)

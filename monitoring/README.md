@@ -2,7 +2,9 @@
 
 Der Sender stellt zwei HTTP-Endpunkte auf `METRICS_BIND:METRICS_PORT` bereit (Standard `127.0.0.1:9108`):
 
-- `/healthz` liefert HTTP 200 nur, solange Encoder-Frames innerhalb von `STALL_SEC` ankommen, sonst 503.
+- `/healthz` liefert HTTP 200 nur, solange Encoder-Frames innerhalb von `STALL_SEC` ankommen, sonst 503. Der Sender
+  und `/metrics` bleiben auch ohne angeschlossene Kamera aktiv; nach erneutem Anschluss startet er die Pipeline
+  automatisch wieder.
 - `/metrics` liefert Prometheus-Metriken (siehe Tabelle).
 
 Für Zugriff von außen `METRICS_BIND` auf die **Tailscale-/WireGuard-IP** des Pi setzen und Port 9108 per Firewall auf den
@@ -14,7 +16,8 @@ Pro Pi einen HTTP(s)-Monitor anlegen, benannt nach der festen Zuordnung, z. B. `
 Ziel `http://<PI-IP>:9108/healthz`, erwartet HTTP 200. Beim Booten eine kleine Wiederholungstoleranz einplanen:
 der Endpunkt bleibt 503, bis der erste Frame da ist.
 
-Das prüft den Capture-/Encoder-Frame-Fluss, **nicht** die Dekodierung beim Empfänger. Für Ende-zu-Ende-Alarme
+Das prüft den Capture-/Encoder-Frame-Fluss, **nicht** die Dekodierung beim Empfänger. Ohne Kamera bleibt der Monitor
+erreichbar und zeigt HTTP 503, bis wieder Frames ankommen. Für Ende-zu-Ende-Alarme
 zusätzlich den Empfangsserver prüfen (oder die Metrik `camerapi_srt_callers`, siehe unten).
 
 ## Prometheus, Alerts und Grafana
