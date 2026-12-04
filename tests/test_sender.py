@@ -107,6 +107,13 @@ class PipelineTests(unittest.TestCase):
         for part in ("jpegdec", "videoconvert", "v4l2h264enc", "x264enc"):
             self.assertNotIn(part, p)
 
+    def test_h264_zero_buffer_size_error_explains_driver_limitation(self):
+        hint = app.v4l2_buffer_size_hint("h264", "Video device did not suggest any buffer size.")
+        self.assertIn("sizeimage=0", hint)
+        self.assertIn("v4l2-ctl --get-fmt-video", hint)
+        self.assertIsNone(app.v4l2_buffer_size_hint("mjpeg", "Video device did not suggest any buffer size."))
+        self.assertIsNone(app.v4l2_buffer_size_hint("h264", "Other GStreamer error"))
+
     def test_low_profile_adds_scaling_elements_only_when_enabled(self):
         self.assertNotIn("videoscale", app.build_pipeline(cfg(), 3_000_000))
         p = app.build_pipeline(cfg("--low-below-kbps", "2000"), 3_000_000)
