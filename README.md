@@ -78,7 +78,7 @@ Pro Pi mindestens `PI_ID` und `VIDEO_DEVICE` (am besten `/dev/v4l/by-id/...`) pr
 | `MIN_KBPS` / `MAX_KBPS` | `3000` / `10000` | Bereich des Reglers |
 | `START_KBPS` | `0` | 0 = automatisch (70 % der zuletzt bewährten Rate, sonst `MIN_KBPS`); ein expliziter Wert gilt auch nach (Wieder-)Verbindung |
 | `FIXED_MODE` | `0` | `1` = Regler aus, konstant `MAX_KBPS` |
-| `STALL_SEC` | `10` | keine Frames so lange → Selbstbeendigung → Neustart |
+| `STALL_SEC` | `10` | keine Frames so lange → Capture-Pipeline neu starten |
 | `METRICS_BIND` / `METRICS_PORT` | `127.0.0.1` / `9108` | Monitoring (`0` = aus) |
 | `LOW_PROFILE_BELOW_KBPS` | `0` | experimentell: Qualitäts-Fallback (aus) |
 
@@ -115,10 +115,13 @@ Frame-Watchdog (Neustart im Hauptprofil). Standardmäßig aus.
 
 ## Dienst, Fehlerverhalten und Prüfung
 
-Dienst `srt-sender`: `Restart=always`, unbegrenzte Neustartversuche nach Abstürzen, Watchdog-Timeouts und Frame-Stalls;
+Dienst `srt-sender`: `Restart=always`, unbegrenzte Neustartversuche nach Abstürzen und Watchdog-Timeouts;
 **ausgenommen** Exit-Code 78 (Konfigurationsfehler/nicht unterstützte Hardware) – ein Neustart würde dort nichts ändern.
-Fehlt das konfigurierte Videogerät, beendet sich der Sender mit Exit-Code 1; systemd versucht den Start nach 3 Sekunden
-erneut. `--check` meldet ein fehlendes Gerät weiterhin als Konfigurationsfehler.
+Fehlt das konfigurierte Videogerät, bleibt der Sender samt `/metrics` aktiv, `/healthz` meldet HTTP 503 und der Prozess
+prüft das Gerät jede Sekunde erneut. Nach dem Wiederanschluss wird die Capture-Pipeline automatisch neu gestartet.
+Pipeline-Fehler und ausbleibende Frames lösen ebenfalls einen Neuversuch aus. `--check` meldet ein fehlendes Gerät
+weiterhin als Konfigurationsfehler. `READY=1` von systemd bedeutet, dass Prozess und Monitoring bereit sind; ob Bilder
+ankommen, zeigen `/healthz` und `camerapi_sender_healthy`.
 
 ```bash
 systemctl status srt-sender
@@ -132,8 +135,9 @@ sudo python3 /opt/camerapi/srt_sender_adaptive.py --env-file /opt/camerapi/.env 
 sudo python3 /opt/camerapi/srt_sender_adaptive.py --env-file /opt/camerapi/.env --print-pipeline
 ```
 
-`READY=1` und `/healthz` bestätigen nur, dass Encoder-Ausgabepuffer ankommen. Dass der Empfänger den Stream dekodiert,
-bestätigen sie nicht; `camerapi_srt_callers` zeigt immerhin, ob ein Empfänger verbunden ist.
+`/healthz` bestätigt, dass Encoder-Ausgabepuffer ankommen. `READY=1` bestätigt nur, dass Prozess und Monitoring
+gestartet sind. Dass der Empfänger den Stream dekodiert, bestätigen sie nicht; `camerapi_srt_callers` zeigt immerhin,
+ob ein Empfänger verbunden ist.
 
 Logs: Der Regler schreibt bei Zustandswechseln und höchstens alle 10 s eine Zeile (nicht mehr jede Sekunde); mit `DEBUG=1`
 jede Sekunde sowie die rohe SRT-Statistik. Unter systemd erscheinen Meldungen mit passender Priorität im Journal.

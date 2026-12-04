@@ -171,6 +171,11 @@ class PlatformTests(unittest.TestCase):
         with self.assertRaises(app.DeviceUnavailable):
             app.check_platform(cfg("--device", "/dev/video-gibt-es-nicht"), gst, model="Raspberry Pi 4")
 
+    def test_missing_device_is_allowed_for_runtime_monitoring(self):
+        gst = FakeGst(BASE | {"v4l2h264enc"})
+        app.check_platform(cfg("--device", "/dev/video-gibt-es-nicht"), gst, model="Raspberry Pi 4",
+                           require_device=False)
+
     def test_pi5_software_encoder_is_flagged_experimental(self):
         gst = FakeGst(BASE | {"x264enc"})
         with tempfile.NamedTemporaryFile() as dev:
@@ -180,7 +185,7 @@ class PlatformTests(unittest.TestCase):
 
 
 class EntrypointTests(unittest.TestCase):
-    def test_missing_device_returns_restartable_status(self):
+    def test_device_unavailable_returns_restartable_status(self):
         config = SimpleNamespace(debug=False)
         args = SimpleNamespace(check=False)
         with patch.object(app, "parse_config", return_value=(config, args)), \
@@ -237,6 +242,14 @@ class StateAndMetricsTests(unittest.TestCase):
         self.assertIn('camerapi_video_bitrate_kbps{pi="pi-01"} 4000', text)
         self.assertIn("# TYPE camerapi_srt_packets_sent_total counter", text)
         self.assertNotIn("encrypted", text)
+
+    def test_metrics_mark_capture_unhealthy_after_disconnect(self):
+        metrics = app.RuntimeMetrics("pi-01", 10)
+        metrics.record_frame()
+        self.assertTrue(metrics.is_healthy())
+        metrics.mark_unhealthy()
+        self.assertFalse(metrics.is_healthy())
+        self.assertIn('camerapi_sender_healthy{pi="pi-01"} 0', metrics.render())
 
 
 if __name__ == "__main__":
