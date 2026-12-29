@@ -40,6 +40,7 @@ EXIT_CONFIG = 78  # EX_CONFIG: Konfigurationsfehler; systemd startet dann NICHT 
 INPUT_FORMATS = ("mjpeg", "raw", "h264", "test")
 RAW_FORMATS = ("YUY2", "UYVY", "NV12", "I420")
 ENCODERS = ("v4l2h264enc", "x264enc")
+X264_PRESETS = ("ultrafast", "superfast", "veryfast")
 TRUE = {"1", "true", "yes", "on"}
 
 log = logging.getLogger("camerapi")
@@ -110,6 +111,8 @@ class Config:
     height: int
     fps: int
     encoder: str
+    x264_preset: str
+    x264_threads: int
     bind: str
     port: int
     latency_ms: int
@@ -162,9 +165,13 @@ def build_parser(env: dict[str, str]) -> argparse.ArgumentParser:
     ap.add_argument("--device", default=e("VIDEO_DEVICE", "/dev/video0"))
     ap.add_argument("--width", type=int, default=e("VIDEO_WIDTH", "1920"))
     ap.add_argument("--height", type=int, default=e("VIDEO_HEIGHT", "1080"))
-    ap.add_argument("--fps", type=int, default=e("VIDEO_FPS", "30"))
+    ap.add_argument("--fps", type=int, default=e("VIDEO_FPS", "25"))
     ap.add_argument("--encoder", default=e("ENCODER", "v4l2h264enc"), choices=ENCODERS,
                     help="v4l2h264enc = Pi-4-Hardware-Encoder | x264enc = Software (Pi 5, experimentell)")
+    ap.add_argument("--x264-preset", default=e("X264_PRESET", "ultrafast"), choices=X264_PRESETS,
+                    help="nur x264enc: ultrafast spart CPU, superfast/veryfast = bessere Qualität")
+    ap.add_argument("--x264-threads", type=int, default=e("X264_THREADS", "0"),
+                    help="nur x264enc: Encoder-Threads, 0 = automatisch")
     ap.add_argument("--bind", default=e("SRT_BIND", "0.0.0.0"), help="SRT-Listener-Adresse")
     ap.add_argument("--port", type=int, default=e("SRT_PORT", "8001"))
     ap.add_argument("--latency", type=int, default=e("SRT_LATENCY_MS", "800"), help="SRT-Latenz in ms")
@@ -215,6 +222,7 @@ def parse_config(argv: list[str] | None = None, environ: dict[str, str] | None =
         pi_id=re.sub(r"[^a-zA-Z0-9_.-]", "_", args.pi_id),
         input_format=args.input_format, raw_format=args.raw_format, device=args.device,
         width=args.width, height=args.height, fps=args.fps, encoder=args.encoder,
+        x264_preset=args.x264_preset, x264_threads=args.x264_threads,
         bind=args.bind, port=args.port, latency_ms=args.latency,
         min_kbps=args.min_kbps, max_kbps=args.max_kbps, start_kbps=args.start_kbps,
         fixed=args.fixed or args.input_format == "h264", stall_sec=args.stall_sec,
@@ -232,6 +240,8 @@ def validate(cfg: Config) -> None:
     problems = []
     if min(cfg.width, cfg.height, cfg.fps) < 1:
         problems.append("width, height und fps müssen größer als 0 sein")
+    if cfg.x264_threads < 0:
+        problems.append("x264-threads darf nicht negativ sein")
     if not 1 <= cfg.port <= 65535:
         problems.append("port muss zwischen 1 und 65535 liegen")
     if cfg.latency_ms < 1 or cfg.min_kbps < 1 or cfg.max_kbps < cfg.min_kbps:
@@ -303,6 +313,10 @@ def check_platform(cfg: Config, Gst, model: str | None = None) -> list[str]:
 
 
 # --------------------------------------------------------------------------- Pipeline
+# Kurze Queue = eigener Thread. So teilen sich Dekodieren, Umwandeln und Kodieren die CPU-Kerne.
+# leaky: bei Überlast werden Bilder verworfen, statt dass die Verzögerung wächst.
+_THREAD = "queue max-size-buffers=3 max-size-time=0 max-size-bytes=0 leaky=downstream"
+
 def _caps(fps: int, width: int, height: int, fmt: str = "") -> str:
     fmt_part = f"format={fmt}," if fmt else ""
     return f"{fmt_part}width={width},height={height},framerate={fps}/1"
@@ -317,7 +331,8 @@ def build_pipeline(cfg: Config, start_bps: int) -> str:
     else:
         if cfg.input_format == "mjpeg":
             src = (f"v4l2src device={cfg.device} ! image/jpeg,{_caps(cfg.fps, cfg.width, cfg.height)} ! "
-                   "jpegdec ! videoconvert ! video/x-raw,format=I420 ! ")
+                   f"{_THREAD} ! jpegdec ! {_THREAD} ! "
+                   "videoconvert ! video/x-raw,format=I420 ! ")
         elif cfg.input_format == "raw":
             src = (f"v4l2src device={cfg.device} ! "
                    f"video/x-raw,{_caps(cfg.fps, cfg.width, cfg.height, cfg.raw_format)} ! "
@@ -330,12 +345,13 @@ def build_pipeline(cfg: Config, start_bps: int) -> str:
                     f"capsfilter name=ratecaps caps=\"video/x-raw,framerate={cfg.fps}/1\" ! "
                     "videoscale name=vscale ! "
                     f"capsfilter name=sizecaps caps=\"video/x-raw,width={cfg.width},height={cfg.height}\" ! ")
-        src += "queue max-size-buffers=3 max-size-time=0 max-size-bytes=0 leaky=downstream ! "
+        src += f"{_THREAD} ! "
         if cfg.encoder == "v4l2h264enc":
             enc = (f"v4l2h264enc name=enc extra-controls=\"controls,video_bitrate_mode=1,video_bitrate={start_bps},"
                    f"repeat_sequence_header=1,h264_i_frame_period={gop}\" ! video/x-h264,level=(string)4 ! ")
         else:
-            enc = (f"x264enc name=enc tune=zerolatency speed-preset=ultrafast bframes=0 key-int-max={gop} "
+            enc = (f"x264enc name=enc tune=zerolatency speed-preset={cfg.x264_preset} "
+                   f"threads={cfg.x264_threads} bframes=0 key-int-max={gop} "
                    f"bitrate={start_bps // 1000} ! video/x-h264,profile=main ! ")
     return (f"{src}{enc}h264parse name=parse config-interval=-1 ! mpegtsmux alignment=7 ! "
             f"srtsink name=sink uri=\"srt://{cfg.bind}:{cfg.port}?mode=listener&latency={cfg.latency_ms}\" "
