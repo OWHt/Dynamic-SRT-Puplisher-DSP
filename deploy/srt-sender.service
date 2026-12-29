@@ -15,6 +15,10 @@ Environment=PYTHONDONTWRITEBYTECODE=1
 Environment=XDG_CACHE_HOME=/var/cache/camerapi
 EnvironmentFile=/opt/camerapi/.env
 WorkingDirectory=/opt/camerapi
+
+# "+" führt nur diesen Check als Root aus. Wartet bis zu 60s auf eine gültige Tailscale-IPv4:
+ExecStartPre=+/bin/sh -c 'for i in $(seq 1 60); do /usr/bin/tailscale ip -4 >/dev/null 2>&1 && exit 0; sleep 1; done; exit 1'
+
 ExecStart=/usr/bin/python3 /opt/camerapi/srt_sender_adaptive.py
 
 Restart=always
@@ -25,7 +29,8 @@ RestartPreventExitStatus=78
 
 # Der Sender füttert den Watchdog nur, solange Encoder-Frames ankommen.
 WatchdogSec=20s
-TimeoutStartSec=30s
+# Erhöht auf 90s, damit 60s Tailscale-Wartezeit + Python/GStreamer-Start nicht in den Timeout laufen.
+TimeoutStartSec=90s
 TimeoutStopSec=10s
 
 # Zustand (zuletzt bewährte Bitrate) und GStreamer-Registry-Cache
