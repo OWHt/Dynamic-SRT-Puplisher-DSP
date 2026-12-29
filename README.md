@@ -170,7 +170,7 @@ Der E2E-Test benötigt GStreamer mit den Plugin-Paketen base/good/bad/ugly und `
   systemd-Unit auf einem Pi (Härtungsoptionen), Raspberry Pi 5, Capture-Karten im Modus `raw`/`h264`. Die Simulation
   ist ein Modell, keine Messung.
 
-## FÜr Faule: 
+## Für Faule: 
 
 **env** liegt unter /opt/camerapi/.env
 
