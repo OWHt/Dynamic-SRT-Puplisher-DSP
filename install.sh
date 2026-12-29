@@ -5,39 +5,42 @@
 #   curl -fsSL https://raw.githubusercontent.com/OWHt/Dynamic-SRT-Puplisher-DSP/<TAG-ODER-COMMIT>/install.sh \
 #     | sudo CAMERAPI_REF=<TAG-ODER-COMMIT> bash
 #
+# Aus einem lokalen Projektordner (sudo ./install.sh) werden die Dateien DIESES Ordners
+# installiert, ohne Download. Mit gesetztem CAMERAPI_REF wird immer von GitHub geladen.
+#
 # Umgebungsvariablen:
 #   CAMERAPI_REF=<tag|branch|commit>   Version, die installiert wird (Standard: main)
 #   CAMERAPI_NO_RESTART=1              Dienst nach Update NICHT neu starten (Stream bleibt ungestört)
 set -Eeuo pipefail
-
+ 
 REPOSITORY="OWHt/Dynamic-SRT-Puplisher-DSP"
 REF="${CAMERAPI_REF:-main}"
 APP_DIR="/opt/camerapi"
 SERVICE_PATH="/etc/systemd/system/srt-sender.service"
 TEMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TEMP_DIR"' EXIT
-
+ 
 fail() {
     printf 'ERROR: %s\n' "$*" >&2
     exit 1
 }
-
+ 
 warn() {
     printf 'WARNING: %s\n' "$*" >&2
 }
-
+ 
 if [[ "${EUID}" -ne 0 ]]; then
     fail "Run this installer as root, for example: curl ... | sudo bash"
 fi
-
+ 
 for command_name in apt-get curl tar systemctl install; do
     command -v "$command_name" >/dev/null 2>&1 || fail "Required command not found: $command_name"
 done
-
+ 
 if [[ ! -r /etc/os-release ]] || ! grep -Eq '^(ID|ID_LIKE)=.*(debian|raspbian)' /etc/os-release; then
     fail "This installer supports Debian-based Raspberry Pi OS only."
 fi
-
+ 
 PI_MODEL=""
 if [[ -r /proc/device-tree/model ]]; then
     PI_MODEL="$(tr -d '\0' </proc/device-tree/model)"
@@ -52,7 +55,7 @@ if [[ "$IS_PI5" -eq 1 ]]; then
     warn "Only the Raspberry Pi 4 is supported with the hardware encoder. Falling back to the experimental"
     warn "software encoder (ENCODER=x264enc, high CPU load, not tested on Pi 5 hardware)."
 fi
-
+ 
 PACKAGES=(
     ca-certificates
     curl
@@ -64,23 +67,34 @@ PACKAGES=(
     gstreamer1.0-plugins-base
     gstreamer1.0-plugins-good
     gstreamer1.0-plugins-bad
+    gstreamer1.0-plugins-ugly   # x264enc (Software-Encoder)
 )
-if [[ "$IS_PI5" -eq 1 ]]; then
-    PACKAGES+=(gstreamer1.0-plugins-ugly)
-fi
 apt-get update
 DEBIAN_FRONTEND=noninteractive apt-get install -y "${PACKAGES[@]}"
-
-if [[ "$REF" == "main" ]]; then
-    warn "Installing the moving 'main' branch. For reproducible installs set CAMERAPI_REF to a tag or commit."
+ 
+# Liegt das Skript in einem Projektordner, dessen Dateien verwenden.
+# Bei "curl ... | sudo bash" ist BASH_SOURCE leer -> Download.
+LOCAL_DIR=""
+if [[ -z "${CAMERAPI_REF:-}" && -f "${BASH_SOURCE[0]:-}" ]]; then
+    LOCAL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 fi
-ARCHIVE_URL="https://github.com/${REPOSITORY}/archive/${REF}.tar.gz"
-curl --fail --location --silent --show-error "$ARCHIVE_URL" --output "$TEMP_DIR/source.tar.gz" \
-    || fail "Could not download ${REPOSITORY} (${REF}) from GitHub."
-mkdir "$TEMP_DIR/source"
-tar -xzf "$TEMP_DIR/source.tar.gz" --strip-components=1 -C "$TEMP_DIR/source"
-SOURCE_DIR="$TEMP_DIR/source"
-
+ 
+if [[ -n "$LOCAL_DIR" && -f "$LOCAL_DIR/src/srt_sender_adaptive.py" ]]; then
+    SOURCE_DIR="$LOCAL_DIR"
+    REF="lokal: $LOCAL_DIR"
+    printf 'Installing from local folder %s\n' "$LOCAL_DIR"
+else
+    if [[ "$REF" == "main" ]]; then
+        warn "Installing the moving 'main' branch. For reproducible installs set CAMERAPI_REF to a tag or commit."
+    fi
+    ARCHIVE_URL="https://github.com/${REPOSITORY}/archive/${REF}.tar.gz"
+    curl --fail --location --silent --show-error "$ARCHIVE_URL" --output "$TEMP_DIR/source.tar.gz" \
+        || fail "Could not download ${REPOSITORY} (${REF}) from GitHub."
+    mkdir "$TEMP_DIR/source"
+    tar -xzf "$TEMP_DIR/source.tar.gz" --strip-components=1 -C "$TEMP_DIR/source"
+    SOURCE_DIR="$TEMP_DIR/source"
+fi
+ 
 for required_file in \
     src/srt_sender_adaptive.py \
     src/rate_controller.py \
@@ -92,13 +106,13 @@ for required_file in \
     LICENSE; do
     [[ -f "$SOURCE_DIR/$required_file" ]] || fail "Repository archive is missing $required_file"
 done
-
+ 
 getent group video >/dev/null || fail "The video group is missing; install the Raspberry Pi video device packages first."
 if ! id camerapi >/dev/null 2>&1; then
     useradd --system --user-group --no-create-home --shell /usr/sbin/nologin camerapi
 fi
 usermod --append --groups video camerapi
-
+ 
 install -d -o root -g root -m 0755 "$APP_DIR" "$APP_DIR/monitoring"
 install -o root -g root -m 0755 "$SOURCE_DIR/src/srt_sender_adaptive.py" "$APP_DIR/srt_sender_adaptive.py"
 install -o root -g root -m 0644 "$SOURCE_DIR/src/rate_controller.py" "$APP_DIR/rate_controller.py"
@@ -115,7 +129,7 @@ for monitoring_file in README.md prometheus.yml.example targets.example.yml aler
     fi
 done
 install -o root -g root -m 0644 "$SOURCE_DIR/deploy/srt-sender.service" "$SERVICE_PATH"
-
+ 
 if [[ ! -e "$APP_DIR/.env" ]]; then
     install -o root -g root -m 0600 "$SOURCE_DIR/config/srt-sender.env.example" "$APP_DIR/.env"
     sed -i "s/^PI_ID=.*/PI_ID=$(hostname)/" "$APP_DIR/.env"
@@ -134,12 +148,12 @@ else
                 "$key" "$APP_DIR"
     done < <(grep -E '^[A-Z0-9_]+=' "$SOURCE_DIR/config/srt-sender.env.example")
 fi
-
+ 
 printf '\nConfiguration check:\n'
 if ! python3 "$APP_DIR/srt_sender_adaptive.py" --env-file "$APP_DIR/.env" --check; then
     warn "The check reported a problem (see above). Fix $APP_DIR/.env or the hardware before relying on the service."
 fi
-
+ 
 systemctl daemon-reload
 systemctl enable srt-sender
 if [[ "${CAMERAPI_NO_RESTART:-0}" == "1" ]] && systemctl is-active --quiet srt-sender; then
@@ -149,6 +163,7 @@ elif systemctl restart srt-sender; then
 else
     warn "Service is installed and enabled but did not become ready. Check the device and settings in $APP_DIR/.env and inspect: journalctl -u srt-sender -n 100"
 fi
-
+ 
 printf '\nInstalled %s (%s) to %s\nPer-Pi settings: %s/.env\nService: systemctl status srt-sender\nLogs: journalctl -u srt-sender -f\n' \
     "$REPOSITORY" "$REF" "$APP_DIR" "$APP_DIR"
+ 
