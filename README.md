@@ -72,7 +72,9 @@ Pro Pi mindestens `PI_ID` und `VIDEO_DEVICE` (am besten `/dev/v4l/by-id/...`) pr
 |---|---|---|
 | `INPUT_FORMAT` | `mjpeg` | `mjpeg`, `raw`, `h264`, `test` (siehe oben) |
 | `ENCODER` | `v4l2h264enc` | `v4l2h264enc` = Pi-4-Hardware, `x264enc` = Software (experimentell) |
-| `VIDEO_WIDTH/HEIGHT/FPS` | 1920/1080/30 | Eingangsformat |
+| `X264_PRESET` | `ultrafast` | nur `x264enc`: `ultrafast`, `superfast`, `veryfast` |
+| `X264_THREADS` | `0` | nur `x264enc`: Encoder-Threads, `0` = automatisch |
+| `VIDEO_WIDTH/HEIGHT/FPS` | 1920/1080/25 | Eingangsformat |
 | `SRT_BIND` / `SRT_PORT` | `0.0.0.0` / `8001` | Listener |
 | `SRT_LATENCY_MS` | `800` | feste SRT-Latenz |
 | `MIN_KBPS` / `MAX_KBPS` | `3000` / `10000` | Bereich des Reglers |
