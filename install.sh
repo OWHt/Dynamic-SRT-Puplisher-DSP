@@ -59,6 +59,7 @@ fi
 PACKAGES=(
     ca-certificates
     prometheus-node-exporter
+    prometheus-node-exporter-collectors-   # "-" am Ende = nicht installieren
     prometheus   # läuft nur im Agent-Modus (camerapi-push)
     curl
     python3
