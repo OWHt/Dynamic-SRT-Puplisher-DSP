@@ -32,6 +32,31 @@ warn() {
 if [[ "${EUID}" -ne 0 ]]; then
     fail "Run this installer as root, for example: curl ... | sudo bash"
 fi
+
+# Modi:  (ohne)  diesen Pi einrichten
+#        server  Grafana-VM einrichten
+#        all     Grafana-VM und danach alle Pis per SSH
+MODE="${1:-pi}"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]:-.}")" && pwd)"
+if [[ "$MODE" == "server" || "$MODE" == "all" ]]; then
+    [[ -f "$HERE/deploy/install-server.sh" ]] || fail "Modes server/all need the local project folder."
+    bash "$HERE/deploy/install-server.sh"
+    [[ "$MODE" == "server" ]] && exit 0
+    RUN_AS="${SUDO_USER:-root}"
+    FAILED=""
+    for pi in ${PIS:-camerapi1 camerapi2 camerapi3 camerapi4}; do
+        target="${PI_USER:-$RUN_AS}@$pi"
+        printf '\n=== %s ===\n' "$target"
+        tar -C "$HERE" --exclude=.git -cz . \
+            | sudo -u "$RUN_AS" ssh "$target" 'rm -rf ~/camerapi-setup && mkdir ~/camerapi-setup && tar -xz -C ~/camerapi-setup' \
+            && sudo -u "$RUN_AS" ssh -t "$target" 'sudo bash ~/camerapi-setup/install.sh' \
+            || FAILED="$FAILED $pi"
+    done
+    [[ -z "$FAILED" ]] || fail "Installation failed on:$FAILED"
+    printf '\nAlle Pis eingerichtet.\n'
+    exit 0
+fi
+[[ "$MODE" == "pi" ]] || fail "Unknown mode: $MODE (use: server, all or nothing)"
  
 for command_name in apt-get curl tar systemctl install; do
     command -v "$command_name" >/dev/null 2>&1 || fail "Required command not found: $command_name"
@@ -58,6 +83,7 @@ fi
  
 PACKAGES=(
     ca-certificates
+    prometheus-node-exporter
     curl
     python3
     python3-gi
@@ -100,6 +126,9 @@ for required_file in \
     src/rate_controller.py \
     src/srt_stats.py \
     deploy/srt-sender.service \
+    deploy/camerapi-power.sh \
+    deploy/camerapi-power.service \
+    deploy/camerapi-power.timer \
     config/srt-sender.env.example \
     install.sh \
     README.md \
@@ -149,6 +178,20 @@ else
     done < <(grep -E '^[A-Z0-9_]+=' "$SOURCE_DIR/config/srt-sender.env.example")
 fi
  
+# --- Monitoring: Spannungsstatus + Metriken über Tailscale erreichbar machen ---
+install -m 0755 "$SOURCE_DIR/deploy/camerapi-power.sh" /usr/local/bin/camerapi-power
+install -m 0644 "$SOURCE_DIR/deploy/camerapi-power.service" "$SOURCE_DIR/deploy/camerapi-power.timer" /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now camerapi-power.timer
+TS_IP="$(tailscale ip -4 2>/dev/null | head -n1 || true)"
+if [[ -z "$TS_IP" ]]; then
+    warn "No Tailscale IP: metrics stay local. Run 'tailscale up' and then this installer again."
+elif grep -Eq '^METRICS_BIND=127\.0\.0\.1[[:space:]]*$' "$APP_DIR/.env"; then
+    sed -i "s/^METRICS_BIND=.*/METRICS_BIND=$TS_IP/" "$APP_DIR/.env"
+elif ! grep -q '^METRICS_BIND=' "$APP_DIR/.env"; then
+    printf '\nMETRICS_BIND=%s\n' "$TS_IP" >>"$APP_DIR/.env"
+fi
+
 printf '\nConfiguration check:\n'
 if ! python3 "$APP_DIR/srt_sender_adaptive.py" --env-file "$APP_DIR/.env" --check; then
     warn "The check reported a problem (see above). Fix $APP_DIR/.env or the hardware before relying on the service."
