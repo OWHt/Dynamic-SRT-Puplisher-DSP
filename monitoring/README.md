@@ -1,31 +1,47 @@
 # Monitoring
 
-Der Sender stellt zwei HTTP-Endpunkte auf `METRICS_BIND:METRICS_PORT` bereit (Standard `127.0.0.1:9108`):
+## Auf jedem Pi
+
+    sudo bash install.sh
+
+Jeder Pi wird gleich eingerichtet: `.env` kommt aus `config/srt-sender.env.example` (alte Datei wird als
+`.env.bak-<Zeit>` gesichert, `CAMERAPI_KEEP_ENV=1` behält sie). `camerapi-push` sendet die Werte per remote_write an
+`MONITOR_URL` (in `deploy/camerapi-push.service`), mit dem Hostnamen als `pi` und der Tailscale-IP als `instance`.
+**Jeder Pi braucht einen eigenen Hostnamen.**
+
+## Grafana-VM (einmalig von Hand)
+
+1. `sudo apt install prometheus`
+2. In `/etc/default/prometheus` setzen: `ARGS="--web.enable-remote-write-receiver"`
+3. `sudo systemctl restart prometheus`
+4. In Grafana Prometheus als Datenquelle anlegen (`http://localhost:9090`), `camerapi-kacheln.json` importieren.
+
+Scrape-Jobs für die Pis sind nicht nötig; früher eingetragene `camerapi`-Jobs entfernen.
+Port 9090 nur im Tailnet/LAN erreichbar lassen. Neue Pis erscheinen automatisch als Kachel.
+
+| Kachel | Bedeutung |
+|---|---|
+| Grün | alles in Ordnung |
+| Gelb | ab 70 °C, ab 2 % Paketverlust, RTT ab 200 ms, verworfene Pakete, Bitrate bis 3150 kbit/s, Unterspannung seit dem Start |
+| Orange | reduziertes Profil (720p) aktiv |
+| Rot | ab 80 °C, ab 10 % Verlust, Unterspannung, Drosselung, Sender nicht erreichbar, keine Frames, kein Empfänger |
+| Grau | Pi nicht erreichbar |
+
+- Ein Pi, der länger als 24 Stunden nichts sendet, verschwindet aus dem Dashboard.
+- Die 3150 kbit/s gelten für `MIN_KBPS=3000`.
+- Der 720p-Fallback greift nur, wenn `LOW_PROFILE_BELOW_KBPS` mindestens `MIN_KBPS` ist.
+- Der Pi 4 meldet Unterspannung nur als Ja/Nein, die 5-V-Spannung kann er nicht messen.
+
+## HTTP-Endpunkte des Senders
 
 - `/healthz` liefert HTTP 200 nur, solange Encoder-Frames innerhalb von `STALL_SEC` ankommen, sonst 503.
-- `/metrics` liefert Prometheus-Metriken (siehe Tabelle).
+- `/metrics` liefert Prometheus-Metriken (siehe Tabelle unten).
 
-Für Zugriff von außen `METRICS_BIND` auf die **Tailscale-/WireGuard-IP** des Pi setzen und Port 9108 per Firewall auf den
-Monitoring-Server beschränken. Die Endpunkte sind unauthentifiziertes HTTP.
+## Hinweis zu den alten Beispieldateien
 
-## Uptime Kuma
-
-Pro Pi einen HTTP(s)-Monitor anlegen, benannt nach der festen Zuordnung, z. B. `pi-01 / camera-left`.
-Ziel `http://<PI-IP>:9108/healthz`, erwartet HTTP 200. Beim Booten eine kleine Wiederholungstoleranz einplanen:
-der Endpunkt bleibt 503, bis der erste Frame da ist.
-
-Das prüft den Capture-/Encoder-Frame-Fluss, **nicht** die Dekodierung beim Empfänger. Für Ende-zu-Ende-Alarme
-zusätzlich den Empfangsserver prüfen (oder die Metrik `camerapi_srt_callers`, siehe unten).
-
-## Prometheus, Alerts und Grafana
-
-1. `prometheus.yml.example` als Grundlage für die Prometheus-Konfiguration nehmen. Die Pis stehen in
-   `targets.example.yml` (als `targets.yml` ablegen, `file_sd`): neue Pis eintragen genügt, Prometheus liest die Datei
-   automatisch neu ein, kein Reload.
-2. `alerts.yml.example` als `alerts.yml` ablegen (Regeln: Pi unerreichbar, keine Encoder-Frames, kein Empfänger
-   verbunden, Bitrate dauerhaft am Minimum, SRT-Drops, reduziertes Profil). Den Schwellwert in `CameraPiBitrateAtFloor`
-   an `MIN_KBPS` anpassen. Die Regeln wurden nicht mit `promtool` geprüft.
-3. In Grafana Prometheus als Datenquelle hinzufügen und `camerapi-srt-dashboard.json` importieren.
+`alerts.yml.example`, `prometheus.yml.example`, `targets.example.yml` und `camerapi-srt-dashboard.json` sind für die
+Abfrage durch den Server geschrieben. Beim Push-Setup lösen die Alerts für ausgefallene Pis nicht aus.
+Uptime Kuma braucht zusätzlich `METRICS_BIND` auf der Tailscale-IP (der Installer setzt `127.0.0.1`).
 
 ## Metriken
 
