@@ -59,6 +59,7 @@ fi
 PACKAGES=(
     ca-certificates
     prometheus-node-exporter
+    prometheus   # läuft nur im Agent-Modus (camerapi-push)
     curl
     python3
     python3-gi
@@ -104,6 +105,8 @@ for required_file in \
     deploy/camerapi-power.sh \
     deploy/camerapi-power.service \
     deploy/camerapi-power.timer \
+    deploy/camerapi-push.sh \
+    deploy/camerapi-push.service \
     config/srt-sender.env.example \
     install.sh \
     README.md \
@@ -134,6 +137,11 @@ for monitoring_file in README.md prometheus.yml.example targets.example.yml aler
 done
 install -o root -g root -m 0644 "$SOURCE_DIR/deploy/srt-sender.service" "$SERVICE_PATH"
  
+# Jeder Pi bekommt dieselbe Konfiguration aus dem Repo; die alte .env wird gesichert.
+if [[ -e "$APP_DIR/.env" && "${CAMERAPI_KEEP_ENV:-0}" != "1" ]]; then
+    mv "$APP_DIR/.env" "$APP_DIR/.env.bak-$(date +%Y%m%d-%H%M%S)"
+fi
+
 if [[ ! -e "$APP_DIR/.env" ]]; then
     install -o root -g root -m 0600 "$SOURCE_DIR/config/srt-sender.env.example" "$APP_DIR/.env"
     sed -i "s/^PI_ID=.*/PI_ID=$(hostname)/" "$APP_DIR/.env"
@@ -153,19 +161,20 @@ else
     done < <(grep -E '^[A-Z0-9_]+=' "$SOURCE_DIR/config/srt-sender.env.example")
 fi
  
-# --- Monitoring: Spannungsstatus + Metriken über Tailscale erreichbar machen ---
+# --- Monitoring: lokal messen und zur VM pushen (keine offenen Ports am Pi) ---
+sed -i 's/^METRICS_BIND=.*/METRICS_BIND=127.0.0.1/' "$APP_DIR/.env"
 install -m 0755 "$SOURCE_DIR/deploy/camerapi-power.sh" /usr/local/bin/camerapi-power
-install -m 0644 "$SOURCE_DIR/deploy/camerapi-power.service" "$SOURCE_DIR/deploy/camerapi-power.timer" /etc/systemd/system/
+install -m 0755 "$SOURCE_DIR/deploy/camerapi-push.sh" /usr/local/bin/camerapi-push
+install -m 0644 "$SOURCE_DIR/deploy/camerapi-power.service" "$SOURCE_DIR/deploy/camerapi-power.timer" \
+    "$SOURCE_DIR/deploy/camerapi-push.service" /etc/systemd/system/
+echo 'ARGS="--web.listen-address=127.0.0.1:9100"' >/etc/default/prometheus-node-exporter
 systemctl daemon-reload
+systemctl disable --now prometheus 2>/dev/null || true
+systemctl restart prometheus-node-exporter
 systemctl enable --now camerapi-power.timer
-TS_IP="$(tailscale ip -4 2>/dev/null | head -n1 || true)"
-if [[ -z "$TS_IP" ]]; then
-    warn "No Tailscale IP: metrics stay local. Run 'tailscale up' and then this installer again."
-elif grep -Eq '^METRICS_BIND=127\.0\.0\.1[[:space:]]*$' "$APP_DIR/.env"; then
-    sed -i "s/^METRICS_BIND=.*/METRICS_BIND=$TS_IP/" "$APP_DIR/.env"
-elif ! grep -q '^METRICS_BIND=' "$APP_DIR/.env"; then
-    printf '\nMETRICS_BIND=%s\n' "$TS_IP" >>"$APP_DIR/.env"
-fi
+systemctl enable camerapi-push
+systemctl restart camerapi-push
+tailscale ip -4 >/dev/null 2>&1 || warn "No Tailscale IP yet: run 'tailscale up', pushing starts automatically afterwards."
 
 printf '\nConfiguration check:\n'
 if ! python3 "$APP_DIR/srt_sender_adaptive.py" --env-file "$APP_DIR/.env" --check; then
