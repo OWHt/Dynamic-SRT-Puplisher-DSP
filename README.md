@@ -12,8 +12,8 @@ Bricht die Verbindung zum Server ab, läuft der Sender einfach weiter und nimmt 
 
 ## Monitoring
 
-`sudo bash install.sh` richtet auf dem Pi auch `prometheus-node-exporter`, die Spannungserfassung und den Zugriff auf
-die Metriken über Tailscale ein. Die separate Grafana-VM: siehe [monitoring/README.md](monitoring/README.md).
+`sudo bash install.sh` richtet jeden Pi gleich ein und pusht Stream- und Sensorwerte zur Grafana-VM.
+Einrichtung der VM: [monitoring/README.md](monitoring/README.md).
 
 ## Unterstützte Hardware
 
