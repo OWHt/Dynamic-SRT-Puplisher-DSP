@@ -1,0 +1,20 @@
+[Unit]
+Description=CameraPi: Messwerte zur Grafana-VM pushen
+After=network-online.target tailscaled.service
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+User=prometheus
+# Adresse der VM (für alle Pis gleich)
+Environment=MONITOR_URL=http://grafana.taila45eb0.ts.net:9090/api/v1/write
+RuntimeDirectory=camerapi-push
+StateDirectory=camerapi-push
+ExecStart=/usr/local/bin/camerapi-push
+Restart=always
+RestartSec=10
+NoNewPrivileges=true
+ProtectSystem=strict
+
+[Install]
+WantedBy=multi-user.target
