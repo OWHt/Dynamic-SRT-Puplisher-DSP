@@ -10,16 +10,10 @@ Bricht die Verbindung zum Server ab, läuft der Sender einfach weiter und nimmt 
                        /healthz · /metrics ──► Uptime Kuma / Prometheus / Grafana
 ```
 
-## Installation mit Monitoring (ein Aufruf)
+## Monitoring
 
-Auf der Grafana-VM im Projektordner:
-
-    sudo PI_USER=<ssh-benutzer> bash install.sh all
-
-Richtet Prometheus und das Kachel-Dashboard ein und installiert danach Sender und Monitoring per SSH auf
-`camerapi1`–`camerapi4` (Streams werden dabei kurz unterbrochen). Nur ein Pi: `sudo bash install.sh`.
-Nur die VM: `sudo bash install.sh server`. Andere Pi-Namen: `PIS="..."` setzen und die Namen im Dashboard anpassen.
-Port 9100 (node_exporter) und 9108 nur im Tailnet/LAN erreichbar lassen.
+`sudo bash install.sh` richtet auf dem Pi auch `prometheus-node-exporter`, die Spannungserfassung und den Zugriff auf
+die Metriken über Tailscale ein. Die separate Grafana-VM: siehe [monitoring/README.md](monitoring/README.md).
 
 ## Unterstützte Hardware
 
