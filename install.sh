@@ -32,31 +32,6 @@ warn() {
 if [[ "${EUID}" -ne 0 ]]; then
     fail "Run this installer as root, for example: curl ... | sudo bash"
 fi
-
-# Modi:  (ohne)  diesen Pi einrichten
-#        server  Grafana-VM einrichten
-#        all     Grafana-VM und danach alle Pis per SSH
-MODE="${1:-pi}"
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]:-.}")" && pwd)"
-if [[ "$MODE" == "server" || "$MODE" == "all" ]]; then
-    [[ -f "$HERE/deploy/install-server.sh" ]] || fail "Modes server/all need the local project folder."
-    bash "$HERE/deploy/install-server.sh"
-    [[ "$MODE" == "server" ]] && exit 0
-    RUN_AS="${SUDO_USER:-root}"
-    FAILED=""
-    for pi in ${PIS:-camerapi1 camerapi2 camerapi3 camerapi4}; do
-        target="${PI_USER:-$RUN_AS}@$pi"
-        printf '\n=== %s ===\n' "$target"
-        tar -C "$HERE" --exclude=.git -cz . \
-            | sudo -u "$RUN_AS" ssh "$target" 'rm -rf ~/camerapi-setup && mkdir ~/camerapi-setup && tar -xz -C ~/camerapi-setup' \
-            && sudo -u "$RUN_AS" ssh -t "$target" 'sudo bash ~/camerapi-setup/install.sh' \
-            || FAILED="$FAILED $pi"
-    done
-    [[ -z "$FAILED" ]] || fail "Installation failed on:$FAILED"
-    printf '\nAlle Pis eingerichtet.\n'
-    exit 0
-fi
-[[ "$MODE" == "pi" ]] || fail "Unknown mode: $MODE (use: server, all or nothing)"
  
 for command_name in apt-get curl tar systemctl install; do
     command -v "$command_name" >/dev/null 2>&1 || fail "Required command not found: $command_name"
