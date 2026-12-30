@@ -1,0 +1,2550 @@
+{
+ "uid": "camerapi-kacheln",
+ "title": "CameraPi Kacheln",
+ "schemaVersion": 39,
+ "refresh": "5s",
+ "time": {
+  "from": "now-15m",
+  "to": "now"
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "camerapi1",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "(max(label_replace(3*(max(up{job=\"camerapi\",pi=\"camerapi1\"}) == bool 0),\"c\",\"0\",\"\",\"\") or label_replace(3*max(camerapi_sender_healthy{job=\"camerapi\",pi=\"camerapi1\"} == bool 0),\"c\",\"1\",\"\",\"\") or label_replace(3*max(camerapi_srt_callers{job=\"camerapi\",pi=\"camerapi1\"} == bool 0),\"c\",\"2\",\"\",\"\") or label_replace(3*max(node_thermal_zone_temp{pi=\"camerapi1\",zone=\"0\"} >= bool 80),\"c\",\"3\",\"\",\"\") or label_replace(max(node_thermal_zone_temp{pi=\"camerapi1\",zone=\"0\"} >= bool 70),\"c\",\"4\",\"\",\"\") or label_replace(3*max(camerapi_undervoltage_now{job=\"camerapi_node\",pi=\"camerapi1\"}),\"c\",\"5\",\"\",\"\") or label_replace(3*max(camerapi_throttled_now{job=\"camerapi_node\",pi=\"camerapi1\"}),\"c\",\"6\",\"\",\"\") or label_replace(max(camerapi_undervoltage_boot{job=\"camerapi_node\",pi=\"camerapi1\"}),\"c\",\"7\",\"\",\"\") or label_replace(3*((100*max(increase(camerapi_srt_packets_lost_total{job=\"camerapi\",pi=\"camerapi1\"}[30s]))/clamp_min(max(increase(camerapi_srt_packets_sent_total{job=\"camerapi\",pi=\"camerapi1\"}[30s])),1)) >= bool 10),\"c\",\"8\",\"\",\"\") or label_replace((100*max(increase(camerapi_srt_packets_lost_total{job=\"camerapi\",pi=\"camerapi1\"}[30s]))/clamp_min(max(increase(camerapi_srt_packets_sent_total{job=\"camerapi\",pi=\"camerapi1\"}[30s])),1)) >= bool 2,\"c\",\"9\",\"\",\"\") or label_replace(max(camerapi_srt_rtt_ms{job=\"camerapi\",pi=\"camerapi1\"} >= bool 200),\"c\",\"10\",\"\",\"\") or label_replace(max(increase(camerapi_srt_packets_dropped_total{job=\"camerapi\",pi=\"camerapi1\"}[30s])) > bool 0,\"c\",\"11\",\"\",\"\") or label_replace(max((camerapi_video_bitrate_kbps{job=\"camerapi\",pi=\"camerapi1\"} > bool 0) * (camerapi_video_bitrate_kbps{job=\"camerapi\",pi=\"camerapi1\"} <= bool 3150)),\"c\",\"12\",\"\",\"\") or label_replace(2*max(camerapi_profile_reduced{job=\"camerapi\",pi=\"camerapi1\"}),\"c\",\"13\",\"\",\"\")) and on() (max(up{job=\"camerapi_node\",pi=\"camerapi1\"}) == 1)) or vector(-1)",
+     "legendFormat": "Status",
+     "refId": "A",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 6,
+    "h": 5
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "-1": {
+         "text": "Offline"
+        },
+        "0": {
+         "text": "Alles OK"
+        },
+        "1": {
+         "text": "Warnung"
+        },
+        "2": {
+         "text": "Fallback 720p"
+        },
+        "3": {
+         "text": "Kritisch"
+        }
+       }
+      }
+     ],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#5f6670",
+        "value": null
+       },
+       {
+        "color": "#18803a",
+        "value": 0
+       },
+       {
+        "color": "#f5c400",
+        "value": 1
+       },
+       {
+        "color": "#e8710a",
+        "value": 2
+       },
+       {
+        "color": "#c5221f",
+        "value": 3
+       }
+      ]
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Status"
+      },
+      "properties": []
+     }
+    ]
+   },
+   "options": {
+    "colorMode": "background_solid",
+    "graphMode": "none",
+    "orientation": "horizontal",
+    "textMode": "value",
+    "justifyMode": "center",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 2,
+   "type": "stat",
+   "title": "Stream camerapi1",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_profile_reduced{job=\"camerapi\",pi=\"camerapi1\"})",
+     "legendFormat": "Profil",
+     "refId": "A",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "1000*max(camerapi_srt_send_rate_kbps{job=\"camerapi\",pi=\"camerapi1\"})",
+     "legendFormat": "Senderate",
+     "refId": "B",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "1000*max(camerapi_video_bitrate_kbps{job=\"camerapi\",pi=\"camerapi1\"})",
+     "legendFormat": "Zielbitrate",
+     "refId": "C",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_srt_callers{job=\"camerapi\",pi=\"camerapi1\"})",
+     "legendFormat": "Empfänger",
+     "refId": "D",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_srt_rtt_ms{job=\"camerapi\",pi=\"camerapi1\"})",
+     "legendFormat": "RTT",
+     "refId": "E",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "100*max(increase(camerapi_srt_packets_lost_total{job=\"camerapi\",pi=\"camerapi1\"}[30s]))/clamp_min(max(increase(camerapi_srt_packets_sent_total{job=\"camerapi\",pi=\"camerapi1\"}[30s])),1)",
+     "legendFormat": "Paketverlust",
+     "refId": "F",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(increase(camerapi_srt_packets_dropped_total{job=\"camerapi\",pi=\"camerapi1\"}[30s]))",
+     "legendFormat": "Verworfen (30 s)",
+     "refId": "G",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_last_frame_age_seconds{job=\"camerapi\",pi=\"camerapi1\"})",
+     "legendFormat": "Letztes Bild vor",
+     "refId": "H",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 5,
+    "w": 6,
+    "h": 11
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "text"
+     },
+     "noValue": "–"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Profil"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "0": {
+            "text": "1080p"
+           },
+           "1": {
+            "text": "720p"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Senderate"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Zielbitrate"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Empfänger"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "RTT"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "ms"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Paketverlust"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Verworfen (30 s)"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Letztes Bild vor"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "colorMode": "none",
+    "graphMode": "none",
+    "orientation": "horizontal",
+    "textMode": "value_and_name",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 3,
+   "type": "stat",
+   "title": "Raspberry Pi 1",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(node_thermal_zone_temp{pi=\"camerapi1\",zone=\"0\"})",
+     "legendFormat": "Temperatur",
+     "refId": "A",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_undervoltage_now{job=\"camerapi_node\",pi=\"camerapi1\"})",
+     "legendFormat": "Unterspannung jetzt",
+     "refId": "B",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_undervoltage_boot{job=\"camerapi_node\",pi=\"camerapi1\"})",
+     "legendFormat": "Seit Start",
+     "refId": "C",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_core_volts{job=\"camerapi_node\",pi=\"camerapi1\"})",
+     "legendFormat": "Kernspannung",
+     "refId": "D",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "100*(1-avg(rate(node_cpu_seconds_total{pi=\"camerapi1\",mode=\"idle\"}[1m])))",
+     "legendFormat": "CPU-Last",
+     "refId": "E",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "100*(1-max(node_memory_MemAvailable_bytes{job=\"camerapi_node\",pi=\"camerapi1\"})/max(node_memory_MemTotal_bytes{job=\"camerapi_node\",pi=\"camerapi1\"}))",
+     "legendFormat": "RAM",
+     "refId": "F",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "100*(1-max(node_filesystem_avail_bytes{pi=\"camerapi1\",mountpoint=\"/\"})/max(node_filesystem_size_bytes{pi=\"camerapi1\",mountpoint=\"/\"}))",
+     "legendFormat": "SD-Karte",
+     "refId": "G",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "time()-max(node_boot_time_seconds{job=\"camerapi_node\",pi=\"camerapi1\"})",
+     "legendFormat": "Läuft seit",
+     "refId": "H",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "gridPos": {
+    "x": 0,
+    "y": 16,
+    "w": 6,
+    "h": 11
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "text"
+     },
+     "noValue": "–"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Temperatur"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "celsius"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Unterspannung jetzt"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "0": {
+            "text": "Nein"
+           },
+           "1": {
+            "text": "Ja"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Seit Start"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "0": {
+            "text": "Nein"
+           },
+           "1": {
+            "text": "Ja"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Kernspannung"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "volt"
+       },
+       {
+        "id": "decimals",
+        "value": 2
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "CPU-Last"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "RAM"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "SD-Karte"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Läuft seit"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "colorMode": "none",
+    "graphMode": "none",
+    "orientation": "horizontal",
+    "textMode": "value_and_name",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 11,
+   "type": "stat",
+   "title": "camerapi2",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "(max(label_replace(3*(max(up{job=\"camerapi\",pi=\"camerapi2\"}) == bool 0),\"c\",\"0\",\"\",\"\") or label_replace(3*max(camerapi_sender_healthy{job=\"camerapi\",pi=\"camerapi2\"} == bool 0),\"c\",\"1\",\"\",\"\") or label_replace(3*max(camerapi_srt_callers{job=\"camerapi\",pi=\"camerapi2\"} == bool 0),\"c\",\"2\",\"\",\"\") or label_replace(3*max(node_thermal_zone_temp{pi=\"camerapi2\",zone=\"0\"} >= bool 80),\"c\",\"3\",\"\",\"\") or label_replace(max(node_thermal_zone_temp{pi=\"camerapi2\",zone=\"0\"} >= bool 70),\"c\",\"4\",\"\",\"\") or label_replace(3*max(camerapi_undervoltage_now{job=\"camerapi_node\",pi=\"camerapi2\"}),\"c\",\"5\",\"\",\"\") or label_replace(3*max(camerapi_throttled_now{job=\"camerapi_node\",pi=\"camerapi2\"}),\"c\",\"6\",\"\",\"\") or label_replace(max(camerapi_undervoltage_boot{job=\"camerapi_node\",pi=\"camerapi2\"}),\"c\",\"7\",\"\",\"\") or label_replace(3*((100*max(increase(camerapi_srt_packets_lost_total{job=\"camerapi\",pi=\"camerapi2\"}[30s]))/clamp_min(max(increase(camerapi_srt_packets_sent_total{job=\"camerapi\",pi=\"camerapi2\"}[30s])),1)) >= bool 10),\"c\",\"8\",\"\",\"\") or label_replace((100*max(increase(camerapi_srt_packets_lost_total{job=\"camerapi\",pi=\"camerapi2\"}[30s]))/clamp_min(max(increase(camerapi_srt_packets_sent_total{job=\"camerapi\",pi=\"camerapi2\"}[30s])),1)) >= bool 2,\"c\",\"9\",\"\",\"\") or label_replace(max(camerapi_srt_rtt_ms{job=\"camerapi\",pi=\"camerapi2\"} >= bool 200),\"c\",\"10\",\"\",\"\") or label_replace(max(increase(camerapi_srt_packets_dropped_total{job=\"camerapi\",pi=\"camerapi2\"}[30s])) > bool 0,\"c\",\"11\",\"\",\"\") or label_replace(max((camerapi_video_bitrate_kbps{job=\"camerapi\",pi=\"camerapi2\"} > bool 0) * (camerapi_video_bitrate_kbps{job=\"camerapi\",pi=\"camerapi2\"} <= bool 3150)),\"c\",\"12\",\"\",\"\") or label_replace(2*max(camerapi_profile_reduced{job=\"camerapi\",pi=\"camerapi2\"}),\"c\",\"13\",\"\",\"\")) and on() (max(up{job=\"camerapi_node\",pi=\"camerapi2\"}) == 1)) or vector(-1)",
+     "legendFormat": "Status",
+     "refId": "A",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "gridPos": {
+    "x": 6,
+    "y": 0,
+    "w": 6,
+    "h": 5
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "-1": {
+         "text": "Offline"
+        },
+        "0": {
+         "text": "Alles OK"
+        },
+        "1": {
+         "text": "Warnung"
+        },
+        "2": {
+         "text": "Fallback 720p"
+        },
+        "3": {
+         "text": "Kritisch"
+        }
+       }
+      }
+     ],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#5f6670",
+        "value": null
+       },
+       {
+        "color": "#18803a",
+        "value": 0
+       },
+       {
+        "color": "#f5c400",
+        "value": 1
+       },
+       {
+        "color": "#e8710a",
+        "value": 2
+       },
+       {
+        "color": "#c5221f",
+        "value": 3
+       }
+      ]
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Status"
+      },
+      "properties": []
+     }
+    ]
+   },
+   "options": {
+    "colorMode": "background_solid",
+    "graphMode": "none",
+    "orientation": "horizontal",
+    "textMode": "value",
+    "justifyMode": "center",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 12,
+   "type": "stat",
+   "title": "Stream camerapi2",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_profile_reduced{job=\"camerapi\",pi=\"camerapi2\"})",
+     "legendFormat": "Profil",
+     "refId": "A",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "1000*max(camerapi_srt_send_rate_kbps{job=\"camerapi\",pi=\"camerapi2\"})",
+     "legendFormat": "Senderate",
+     "refId": "B",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "1000*max(camerapi_video_bitrate_kbps{job=\"camerapi\",pi=\"camerapi2\"})",
+     "legendFormat": "Zielbitrate",
+     "refId": "C",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_srt_callers{job=\"camerapi\",pi=\"camerapi2\"})",
+     "legendFormat": "Empfänger",
+     "refId": "D",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_srt_rtt_ms{job=\"camerapi\",pi=\"camerapi2\"})",
+     "legendFormat": "RTT",
+     "refId": "E",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "100*max(increase(camerapi_srt_packets_lost_total{job=\"camerapi\",pi=\"camerapi2\"}[30s]))/clamp_min(max(increase(camerapi_srt_packets_sent_total{job=\"camerapi\",pi=\"camerapi2\"}[30s])),1)",
+     "legendFormat": "Paketverlust",
+     "refId": "F",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(increase(camerapi_srt_packets_dropped_total{job=\"camerapi\",pi=\"camerapi2\"}[30s]))",
+     "legendFormat": "Verworfen (30 s)",
+     "refId": "G",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_last_frame_age_seconds{job=\"camerapi\",pi=\"camerapi2\"})",
+     "legendFormat": "Letztes Bild vor",
+     "refId": "H",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "gridPos": {
+    "x": 6,
+    "y": 5,
+    "w": 6,
+    "h": 11
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "text"
+     },
+     "noValue": "–"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Profil"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "0": {
+            "text": "1080p"
+           },
+           "1": {
+            "text": "720p"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Senderate"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Zielbitrate"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Empfänger"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "RTT"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "ms"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Paketverlust"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Verworfen (30 s)"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Letztes Bild vor"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "colorMode": "none",
+    "graphMode": "none",
+    "orientation": "horizontal",
+    "textMode": "value_and_name",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 13,
+   "type": "stat",
+   "title": "Raspberry Pi 2",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(node_thermal_zone_temp{pi=\"camerapi2\",zone=\"0\"})",
+     "legendFormat": "Temperatur",
+     "refId": "A",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_undervoltage_now{job=\"camerapi_node\",pi=\"camerapi2\"})",
+     "legendFormat": "Unterspannung jetzt",
+     "refId": "B",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_undervoltage_boot{job=\"camerapi_node\",pi=\"camerapi2\"})",
+     "legendFormat": "Seit Start",
+     "refId": "C",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_core_volts{job=\"camerapi_node\",pi=\"camerapi2\"})",
+     "legendFormat": "Kernspannung",
+     "refId": "D",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "100*(1-avg(rate(node_cpu_seconds_total{pi=\"camerapi2\",mode=\"idle\"}[1m])))",
+     "legendFormat": "CPU-Last",
+     "refId": "E",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "100*(1-max(node_memory_MemAvailable_bytes{job=\"camerapi_node\",pi=\"camerapi2\"})/max(node_memory_MemTotal_bytes{job=\"camerapi_node\",pi=\"camerapi2\"}))",
+     "legendFormat": "RAM",
+     "refId": "F",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "100*(1-max(node_filesystem_avail_bytes{pi=\"camerapi2\",mountpoint=\"/\"})/max(node_filesystem_size_bytes{pi=\"camerapi2\",mountpoint=\"/\"}))",
+     "legendFormat": "SD-Karte",
+     "refId": "G",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "time()-max(node_boot_time_seconds{job=\"camerapi_node\",pi=\"camerapi2\"})",
+     "legendFormat": "Läuft seit",
+     "refId": "H",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "gridPos": {
+    "x": 6,
+    "y": 16,
+    "w": 6,
+    "h": 11
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "text"
+     },
+     "noValue": "–"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Temperatur"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "celsius"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Unterspannung jetzt"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "0": {
+            "text": "Nein"
+           },
+           "1": {
+            "text": "Ja"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Seit Start"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "0": {
+            "text": "Nein"
+           },
+           "1": {
+            "text": "Ja"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Kernspannung"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "volt"
+       },
+       {
+        "id": "decimals",
+        "value": 2
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "CPU-Last"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "RAM"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "SD-Karte"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Läuft seit"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "colorMode": "none",
+    "graphMode": "none",
+    "orientation": "horizontal",
+    "textMode": "value_and_name",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 21,
+   "type": "stat",
+   "title": "camerapi3",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "(max(label_replace(3*(max(up{job=\"camerapi\",pi=\"camerapi3\"}) == bool 0),\"c\",\"0\",\"\",\"\") or label_replace(3*max(camerapi_sender_healthy{job=\"camerapi\",pi=\"camerapi3\"} == bool 0),\"c\",\"1\",\"\",\"\") or label_replace(3*max(camerapi_srt_callers{job=\"camerapi\",pi=\"camerapi3\"} == bool 0),\"c\",\"2\",\"\",\"\") or label_replace(3*max(node_thermal_zone_temp{pi=\"camerapi3\",zone=\"0\"} >= bool 80),\"c\",\"3\",\"\",\"\") or label_replace(max(node_thermal_zone_temp{pi=\"camerapi3\",zone=\"0\"} >= bool 70),\"c\",\"4\",\"\",\"\") or label_replace(3*max(camerapi_undervoltage_now{job=\"camerapi_node\",pi=\"camerapi3\"}),\"c\",\"5\",\"\",\"\") or label_replace(3*max(camerapi_throttled_now{job=\"camerapi_node\",pi=\"camerapi3\"}),\"c\",\"6\",\"\",\"\") or label_replace(max(camerapi_undervoltage_boot{job=\"camerapi_node\",pi=\"camerapi3\"}),\"c\",\"7\",\"\",\"\") or label_replace(3*((100*max(increase(camerapi_srt_packets_lost_total{job=\"camerapi\",pi=\"camerapi3\"}[30s]))/clamp_min(max(increase(camerapi_srt_packets_sent_total{job=\"camerapi\",pi=\"camerapi3\"}[30s])),1)) >= bool 10),\"c\",\"8\",\"\",\"\") or label_replace((100*max(increase(camerapi_srt_packets_lost_total{job=\"camerapi\",pi=\"camerapi3\"}[30s]))/clamp_min(max(increase(camerapi_srt_packets_sent_total{job=\"camerapi\",pi=\"camerapi3\"}[30s])),1)) >= bool 2,\"c\",\"9\",\"\",\"\") or label_replace(max(camerapi_srt_rtt_ms{job=\"camerapi\",pi=\"camerapi3\"} >= bool 200),\"c\",\"10\",\"\",\"\") or label_replace(max(increase(camerapi_srt_packets_dropped_total{job=\"camerapi\",pi=\"camerapi3\"}[30s])) > bool 0,\"c\",\"11\",\"\",\"\") or label_replace(max((camerapi_video_bitrate_kbps{job=\"camerapi\",pi=\"camerapi3\"} > bool 0) * (camerapi_video_bitrate_kbps{job=\"camerapi\",pi=\"camerapi3\"} <= bool 3150)),\"c\",\"12\",\"\",\"\") or label_replace(2*max(camerapi_profile_reduced{job=\"camerapi\",pi=\"camerapi3\"}),\"c\",\"13\",\"\",\"\")) and on() (max(up{job=\"camerapi_node\",pi=\"camerapi3\"}) == 1)) or vector(-1)",
+     "legendFormat": "Status",
+     "refId": "A",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 6,
+    "h": 5
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "-1": {
+         "text": "Offline"
+        },
+        "0": {
+         "text": "Alles OK"
+        },
+        "1": {
+         "text": "Warnung"
+        },
+        "2": {
+         "text": "Fallback 720p"
+        },
+        "3": {
+         "text": "Kritisch"
+        }
+       }
+      }
+     ],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#5f6670",
+        "value": null
+       },
+       {
+        "color": "#18803a",
+        "value": 0
+       },
+       {
+        "color": "#f5c400",
+        "value": 1
+       },
+       {
+        "color": "#e8710a",
+        "value": 2
+       },
+       {
+        "color": "#c5221f",
+        "value": 3
+       }
+      ]
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Status"
+      },
+      "properties": []
+     }
+    ]
+   },
+   "options": {
+    "colorMode": "background_solid",
+    "graphMode": "none",
+    "orientation": "horizontal",
+    "textMode": "value",
+    "justifyMode": "center",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 22,
+   "type": "stat",
+   "title": "Stream camerapi3",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_profile_reduced{job=\"camerapi\",pi=\"camerapi3\"})",
+     "legendFormat": "Profil",
+     "refId": "A",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "1000*max(camerapi_srt_send_rate_kbps{job=\"camerapi\",pi=\"camerapi3\"})",
+     "legendFormat": "Senderate",
+     "refId": "B",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "1000*max(camerapi_video_bitrate_kbps{job=\"camerapi\",pi=\"camerapi3\"})",
+     "legendFormat": "Zielbitrate",
+     "refId": "C",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_srt_callers{job=\"camerapi\",pi=\"camerapi3\"})",
+     "legendFormat": "Empfänger",
+     "refId": "D",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_srt_rtt_ms{job=\"camerapi\",pi=\"camerapi3\"})",
+     "legendFormat": "RTT",
+     "refId": "E",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "100*max(increase(camerapi_srt_packets_lost_total{job=\"camerapi\",pi=\"camerapi3\"}[30s]))/clamp_min(max(increase(camerapi_srt_packets_sent_total{job=\"camerapi\",pi=\"camerapi3\"}[30s])),1)",
+     "legendFormat": "Paketverlust",
+     "refId": "F",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(increase(camerapi_srt_packets_dropped_total{job=\"camerapi\",pi=\"camerapi3\"}[30s]))",
+     "legendFormat": "Verworfen (30 s)",
+     "refId": "G",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_last_frame_age_seconds{job=\"camerapi\",pi=\"camerapi3\"})",
+     "legendFormat": "Letztes Bild vor",
+     "refId": "H",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 5,
+    "w": 6,
+    "h": 11
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "text"
+     },
+     "noValue": "–"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Profil"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "0": {
+            "text": "1080p"
+           },
+           "1": {
+            "text": "720p"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Senderate"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Zielbitrate"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Empfänger"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "RTT"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "ms"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Paketverlust"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Verworfen (30 s)"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Letztes Bild vor"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "colorMode": "none",
+    "graphMode": "none",
+    "orientation": "horizontal",
+    "textMode": "value_and_name",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 23,
+   "type": "stat",
+   "title": "Raspberry Pi 3",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(node_thermal_zone_temp{pi=\"camerapi3\",zone=\"0\"})",
+     "legendFormat": "Temperatur",
+     "refId": "A",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_undervoltage_now{job=\"camerapi_node\",pi=\"camerapi3\"})",
+     "legendFormat": "Unterspannung jetzt",
+     "refId": "B",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_undervoltage_boot{job=\"camerapi_node\",pi=\"camerapi3\"})",
+     "legendFormat": "Seit Start",
+     "refId": "C",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_core_volts{job=\"camerapi_node\",pi=\"camerapi3\"})",
+     "legendFormat": "Kernspannung",
+     "refId": "D",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "100*(1-avg(rate(node_cpu_seconds_total{pi=\"camerapi3\",mode=\"idle\"}[1m])))",
+     "legendFormat": "CPU-Last",
+     "refId": "E",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "100*(1-max(node_memory_MemAvailable_bytes{job=\"camerapi_node\",pi=\"camerapi3\"})/max(node_memory_MemTotal_bytes{job=\"camerapi_node\",pi=\"camerapi3\"}))",
+     "legendFormat": "RAM",
+     "refId": "F",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "100*(1-max(node_filesystem_avail_bytes{pi=\"camerapi3\",mountpoint=\"/\"})/max(node_filesystem_size_bytes{pi=\"camerapi3\",mountpoint=\"/\"}))",
+     "legendFormat": "SD-Karte",
+     "refId": "G",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "time()-max(node_boot_time_seconds{job=\"camerapi_node\",pi=\"camerapi3\"})",
+     "legendFormat": "Läuft seit",
+     "refId": "H",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "gridPos": {
+    "x": 12,
+    "y": 16,
+    "w": 6,
+    "h": 11
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "text"
+     },
+     "noValue": "–"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Temperatur"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "celsius"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Unterspannung jetzt"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "0": {
+            "text": "Nein"
+           },
+           "1": {
+            "text": "Ja"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Seit Start"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "0": {
+            "text": "Nein"
+           },
+           "1": {
+            "text": "Ja"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Kernspannung"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "volt"
+       },
+       {
+        "id": "decimals",
+        "value": 2
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "CPU-Last"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "RAM"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "SD-Karte"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Läuft seit"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "colorMode": "none",
+    "graphMode": "none",
+    "orientation": "horizontal",
+    "textMode": "value_and_name",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 31,
+   "type": "stat",
+   "title": "camerapi4",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "(max(label_replace(3*(max(up{job=\"camerapi\",pi=\"camerapi4\"}) == bool 0),\"c\",\"0\",\"\",\"\") or label_replace(3*max(camerapi_sender_healthy{job=\"camerapi\",pi=\"camerapi4\"} == bool 0),\"c\",\"1\",\"\",\"\") or label_replace(3*max(camerapi_srt_callers{job=\"camerapi\",pi=\"camerapi4\"} == bool 0),\"c\",\"2\",\"\",\"\") or label_replace(3*max(node_thermal_zone_temp{pi=\"camerapi4\",zone=\"0\"} >= bool 80),\"c\",\"3\",\"\",\"\") or label_replace(max(node_thermal_zone_temp{pi=\"camerapi4\",zone=\"0\"} >= bool 70),\"c\",\"4\",\"\",\"\") or label_replace(3*max(camerapi_undervoltage_now{job=\"camerapi_node\",pi=\"camerapi4\"}),\"c\",\"5\",\"\",\"\") or label_replace(3*max(camerapi_throttled_now{job=\"camerapi_node\",pi=\"camerapi4\"}),\"c\",\"6\",\"\",\"\") or label_replace(max(camerapi_undervoltage_boot{job=\"camerapi_node\",pi=\"camerapi4\"}),\"c\",\"7\",\"\",\"\") or label_replace(3*((100*max(increase(camerapi_srt_packets_lost_total{job=\"camerapi\",pi=\"camerapi4\"}[30s]))/clamp_min(max(increase(camerapi_srt_packets_sent_total{job=\"camerapi\",pi=\"camerapi4\"}[30s])),1)) >= bool 10),\"c\",\"8\",\"\",\"\") or label_replace((100*max(increase(camerapi_srt_packets_lost_total{job=\"camerapi\",pi=\"camerapi4\"}[30s]))/clamp_min(max(increase(camerapi_srt_packets_sent_total{job=\"camerapi\",pi=\"camerapi4\"}[30s])),1)) >= bool 2,\"c\",\"9\",\"\",\"\") or label_replace(max(camerapi_srt_rtt_ms{job=\"camerapi\",pi=\"camerapi4\"} >= bool 200),\"c\",\"10\",\"\",\"\") or label_replace(max(increase(camerapi_srt_packets_dropped_total{job=\"camerapi\",pi=\"camerapi4\"}[30s])) > bool 0,\"c\",\"11\",\"\",\"\") or label_replace(max((camerapi_video_bitrate_kbps{job=\"camerapi\",pi=\"camerapi4\"} > bool 0) * (camerapi_video_bitrate_kbps{job=\"camerapi\",pi=\"camerapi4\"} <= bool 3150)),\"c\",\"12\",\"\",\"\") or label_replace(2*max(camerapi_profile_reduced{job=\"camerapi\",pi=\"camerapi4\"}),\"c\",\"13\",\"\",\"\")) and on() (max(up{job=\"camerapi_node\",pi=\"camerapi4\"}) == 1)) or vector(-1)",
+     "legendFormat": "Status",
+     "refId": "A",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "gridPos": {
+    "x": 18,
+    "y": 0,
+    "w": 6,
+    "h": 5
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "thresholds"
+     },
+     "mappings": [
+      {
+       "type": "value",
+       "options": {
+        "-1": {
+         "text": "Offline"
+        },
+        "0": {
+         "text": "Alles OK"
+        },
+        "1": {
+         "text": "Warnung"
+        },
+        "2": {
+         "text": "Fallback 720p"
+        },
+        "3": {
+         "text": "Kritisch"
+        }
+       }
+      }
+     ],
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "#5f6670",
+        "value": null
+       },
+       {
+        "color": "#18803a",
+        "value": 0
+       },
+       {
+        "color": "#f5c400",
+        "value": 1
+       },
+       {
+        "color": "#e8710a",
+        "value": 2
+       },
+       {
+        "color": "#c5221f",
+        "value": 3
+       }
+      ]
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Status"
+      },
+      "properties": []
+     }
+    ]
+   },
+   "options": {
+    "colorMode": "background_solid",
+    "graphMode": "none",
+    "orientation": "horizontal",
+    "textMode": "value",
+    "justifyMode": "center",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 32,
+   "type": "stat",
+   "title": "Stream camerapi4",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_profile_reduced{job=\"camerapi\",pi=\"camerapi4\"})",
+     "legendFormat": "Profil",
+     "refId": "A",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "1000*max(camerapi_srt_send_rate_kbps{job=\"camerapi\",pi=\"camerapi4\"})",
+     "legendFormat": "Senderate",
+     "refId": "B",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "1000*max(camerapi_video_bitrate_kbps{job=\"camerapi\",pi=\"camerapi4\"})",
+     "legendFormat": "Zielbitrate",
+     "refId": "C",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_srt_callers{job=\"camerapi\",pi=\"camerapi4\"})",
+     "legendFormat": "Empfänger",
+     "refId": "D",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_srt_rtt_ms{job=\"camerapi\",pi=\"camerapi4\"})",
+     "legendFormat": "RTT",
+     "refId": "E",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "100*max(increase(camerapi_srt_packets_lost_total{job=\"camerapi\",pi=\"camerapi4\"}[30s]))/clamp_min(max(increase(camerapi_srt_packets_sent_total{job=\"camerapi\",pi=\"camerapi4\"}[30s])),1)",
+     "legendFormat": "Paketverlust",
+     "refId": "F",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(increase(camerapi_srt_packets_dropped_total{job=\"camerapi\",pi=\"camerapi4\"}[30s]))",
+     "legendFormat": "Verworfen (30 s)",
+     "refId": "G",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_last_frame_age_seconds{job=\"camerapi\",pi=\"camerapi4\"})",
+     "legendFormat": "Letztes Bild vor",
+     "refId": "H",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "gridPos": {
+    "x": 18,
+    "y": 5,
+    "w": 6,
+    "h": 11
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "text"
+     },
+     "noValue": "–"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Profil"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "0": {
+            "text": "1080p"
+           },
+           "1": {
+            "text": "720p"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Senderate"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Zielbitrate"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bps"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Empfänger"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "RTT"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "ms"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Paketverlust"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Verworfen (30 s)"
+      },
+      "properties": [
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Letztes Bild vor"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "colorMode": "none",
+    "graphMode": "none",
+    "orientation": "horizontal",
+    "textMode": "value_and_name",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  },
+  {
+   "id": 33,
+   "type": "stat",
+   "title": "Raspberry Pi 4",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "${ds}"
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(node_thermal_zone_temp{pi=\"camerapi4\",zone=\"0\"})",
+     "legendFormat": "Temperatur",
+     "refId": "A",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_undervoltage_now{job=\"camerapi_node\",pi=\"camerapi4\"})",
+     "legendFormat": "Unterspannung jetzt",
+     "refId": "B",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_undervoltage_boot{job=\"camerapi_node\",pi=\"camerapi4\"})",
+     "legendFormat": "Seit Start",
+     "refId": "C",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "max(camerapi_core_volts{job=\"camerapi_node\",pi=\"camerapi4\"})",
+     "legendFormat": "Kernspannung",
+     "refId": "D",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "100*(1-avg(rate(node_cpu_seconds_total{pi=\"camerapi4\",mode=\"idle\"}[1m])))",
+     "legendFormat": "CPU-Last",
+     "refId": "E",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "100*(1-max(node_memory_MemAvailable_bytes{job=\"camerapi_node\",pi=\"camerapi4\"})/max(node_memory_MemTotal_bytes{job=\"camerapi_node\",pi=\"camerapi4\"}))",
+     "legendFormat": "RAM",
+     "refId": "F",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "100*(1-max(node_filesystem_avail_bytes{pi=\"camerapi4\",mountpoint=\"/\"})/max(node_filesystem_size_bytes{pi=\"camerapi4\",mountpoint=\"/\"}))",
+     "legendFormat": "SD-Karte",
+     "refId": "G",
+     "instant": true,
+     "range": false
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "${ds}"
+     },
+     "expr": "time()-max(node_boot_time_seconds{job=\"camerapi_node\",pi=\"camerapi4\"})",
+     "legendFormat": "Läuft seit",
+     "refId": "H",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "gridPos": {
+    "x": 18,
+    "y": 16,
+    "w": 6,
+    "h": 11
+   },
+   "fieldConfig": {
+    "defaults": {
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "text"
+     },
+     "noValue": "–"
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Temperatur"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "celsius"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Unterspannung jetzt"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "0": {
+            "text": "Nein"
+           },
+           "1": {
+            "text": "Ja"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Seit Start"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "0": {
+            "text": "Nein"
+           },
+           "1": {
+            "text": "Ja"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Kernspannung"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "volt"
+       },
+       {
+        "id": "decimals",
+        "value": 2
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "CPU-Last"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "RAM"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "SD-Karte"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "percent"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Läuft seit"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "decimals",
+        "value": 1
+       }
+      ]
+     }
+    ]
+   },
+   "options": {
+    "colorMode": "none",
+    "graphMode": "none",
+    "orientation": "horizontal",
+    "textMode": "value_and_name",
+    "justifyMode": "auto",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   }
+  }
+ ],
+ "templating": {
+  "list": [
+   {
+    "name": "ds",
+    "label": "Datenquelle",
+    "type": "datasource",
+    "query": "prometheus",
+    "current": {
+     "text": "CameraPi Prometheus",
+     "value": "camerapi-prom"
+    }
+   }
+  ]
+ }
+}
